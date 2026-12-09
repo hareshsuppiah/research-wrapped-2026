@@ -3,6 +3,9 @@
 # Paths are relative to the repo root; ~ works.
 
 year = 2026
+# How dates look on the cards, e.g. "en-US" (Sep 30) or "en-GB" (30 Sept).
+# Leave it out to use your computer's region setting.
+# locale = "en-US"
 
 [you]
 # Your own papers are left out. Any paper with an author whose name contains

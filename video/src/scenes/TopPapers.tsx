@@ -51,7 +51,7 @@ export const TopPapers: React.FC = () => {
 							</div>
 							<div style={{textAlign: 'right', flexShrink: 0, color: C.lime}}>
 								<div style={{...wide(46, 800)}}>{p.days}</div>
-								<div style={{...body(22, 600)}}>days</div>
+								<div style={{...body(22, 600)}}>{p.days === 1 ? 'day' : 'days'}</div>
 							</div>
 						</div>
 					);

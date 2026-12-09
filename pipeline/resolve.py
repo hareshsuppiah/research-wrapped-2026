@@ -103,6 +103,16 @@ def pii_to_doi(pii: str) -> str | None:
     return items[0]["DOI"].lower() if items else None
 
 
+def crossref_date(msg: dict) -> str | None:
+    """Earliest full (year-month-day) date Crossref has for when the work came out."""
+    days = []
+    for key in ("published-online", "published-print", "published", "issued", "posted"):
+        for parts in (msg.get(key) or {}).get("date-parts") or []:
+            if parts and len(parts) == 3 and all(parts):
+                days.append(f"{parts[0]:04d}-{parts[1]:02d}-{parts[2]:02d}")
+    return min(days) if days else None
+
+
 def norm(t: str) -> str:
     return re.sub(r"[^\w ]", "", (t or "").lower()).strip()
 
@@ -244,11 +254,14 @@ def main(cfg: config.Config | None = None) -> None:
         )
         p["events"].sort(key=lambda e: e["time"])
 
-    # Second citation source: Crossref (OpenAlex can lag). arXiv/DataCite DOIs return nothing.
+    # Crossref as a second source for citations and publication dates (OpenAlex can lag).
+    # arXiv/DataCite DOIs aren't in Crossref.
     for p in papers.values():
         if p["doi"] and not p["doi"].startswith("10.48550/"):
             data = get_json(f"https://api.crossref.org/works/{urllib.parse.quote(p['doi'], safe='/:().-_;')}")
-            p["cited_by_crossref"] = ((data or {}).get("message") or {}).get("is-referenced-by-count")
+            msg = (data or {}).get("message") or {}
+            p["cited_by_crossref"] = msg.get("is-referenced-by-count")
+            p["date_crossref"] = crossref_date(msg)
 
     inst_ids = {i for p in papers.values() for a in p["authors"] for i in a["institutions"]}
     inst = institutions(inst_ids)

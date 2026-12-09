@@ -1,12 +1,12 @@
 import React, {useMemo} from 'react';
-import {geoDistance, geoGraticule10, geoOrthographic, geoPath} from 'd3-geo';
+import {geoCentroid, geoDistance, geoGraticule10, geoOrthographic, geoPath} from 'd3-geo';
 import type {Feature, FeatureCollection, Geometry} from 'geojson';
 import {feature} from 'topojson-client';
 import type {Topology} from 'topojson-specification';
 import {Easing, interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
 import world from 'world-atlas/countries-110m.json';
 import {Contours} from '../Contours';
-import {data} from '../data';
+import {data, noun} from '../data';
 import {C, body, wide} from '../theme';
 import {Counter, Rise, Story, clamp, pop} from '../ui';
 
@@ -29,8 +29,12 @@ export const Globe: React.FC = () => {
 		[],
 	);
 
-	// Spin from the Americas, through Europe, to Australia
-	const lambda = interpolate(frame, [0, durationInFrames], [95, -150], {
+	// Start just west of your top country, then spin east two-thirds of the way round
+	const startLon = useMemo(() => {
+		const top = countries.find((f) => String(f.id) === data.countries[0]?.numeric);
+		return top ? geoCentroid(top)[0] + 15 : 0;
+	}, [countries]);
+	const lambda = interpolate(frame, [0, durationInFrames], [-startLon, -startLon - 245], {
 		...clamp,
 		easing: Easing.bezier(0.45, 0, 0.35, 1),
 	});
@@ -39,10 +43,12 @@ export const Globe: React.FC = () => {
 	const center: [number, number] = [-lambda, -TILT];
 	const enter = pop(frame, fps, 4, 16);
 
+	// Colour bands relative to your top country, so they work for 10 papers or 1,000
+	const max = data.countries[0]?.n ?? 1;
 	const fill = (f: Feature<Geometry>) => {
 		const n = counts.get(String(f.id));
 		if (!n) return '#22261F';
-		return n >= 15 ? C.mint : n >= 5 ? C.lilac : C.coral;
+		return n >= 0.5 * max ? C.mint : n >= 0.15 * max ? C.lilac : C.coral;
 	};
 	const top3 = data.countries.slice(0, 3).map((c) => `${SHORT[c.name] ?? c.name} ${c.n}`);
 
@@ -55,7 +61,7 @@ export const Globe: React.FC = () => {
 				</Rise>
 				<Rise delay={8}>
 					<div style={{...wide(150, 900), letterSpacing: '-0.04em', marginTop: 10}}>
-						<Counter to={data.totals.countries} start={8} dur={40} /> countries
+						<Counter to={data.totals.countries} start={8} dur={40} /> {noun(data.totals.countries, 'country', 'countries')}
 					</div>
 				</Rise>
 			</div>

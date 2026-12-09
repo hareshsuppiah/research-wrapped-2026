@@ -10,25 +10,28 @@ import {Classic, DeepCuts, Fields, Persona, TimeSpan, Total} from './scenes/Stat
 import {Summary} from './scenes/Summary';
 import {TopPaper} from './scenes/TopPaper';
 import {TopPapers} from './scenes/TopPapers';
+import {data} from './data';
 import {C} from './theme';
 import {clamp} from './ui';
 
 // Scene lengths in frames. All sit on a 120 BPM grid (15 frames per beat at 30 fps).
-const SCENES: {name: string; len: number; Comp: React.FC}[] = [
+// Cards with nothing to show (no hidden gems, a one-year span...) are left out.
+const ALL_SCENES: {name: string; len: number; Comp: React.FC; show?: boolean}[] = [
 	{name: 'Intro', len: 150, Comp: Intro},
 	{name: 'Total', len: 150, Comp: Total},
 	{name: 'Fields', len: 120, Comp: Fields},
 	{name: 'Genres', len: 195, Comp: Genres},
-	{name: 'Authors', len: 210, Comp: Authors},
+	{name: 'Authors', len: 210, Comp: Authors, show: data.topAuthors.length > 0},
 	{name: 'Top paper', len: 180, Comp: TopPaper},
 	{name: 'Top papers', len: 195, Comp: TopPapers},
-	{name: 'Time span', len: 165, Comp: TimeSpan},
-	{name: 'Globe', len: 210, Comp: Globe},
-	{name: 'Classic', len: 135, Comp: Classic},
-	{name: 'Deep cuts', len: 120, Comp: DeepCuts},
+	{name: 'Time span', len: 165, Comp: TimeSpan, show: Boolean(data.timeMachine.oldest) && data.timeMachine.span >= 2},
+	{name: 'Globe', len: 210, Comp: Globe, show: data.countries.length > 0},
+	{name: 'Classic', len: 135, Comp: Classic, show: Boolean(data.classic)},
+	{name: 'Deep cuts', len: 120, Comp: DeepCuts, show: data.deepCuts.count > 0},
 	{name: 'Persona', len: 150, Comp: Persona},
 	{name: 'Summary', len: 240, Comp: Summary},
 ];
+const SCENES = ALL_SCENES.filter((s) => s.show !== false);
 const XF = 15; // crossfade length
 
 /** Soft dip: the outgoing card clears before the incoming card's text arrives, so text never overlaps. */

@@ -322,6 +322,7 @@
    "type": "article"
   },
   "span": 121,
+  "newestYear": 2026,
   "freshest": {
    "title": "Accelerating scientific discovery with Co-Scientist",
    "authors": "Gottweis et al.",
@@ -1138,5 +1139,6 @@
   "line": "You keep going back to the foundations."
  },
  "source": "Reading list",
- "generated": "2026-12-10T09:20:20"
+ "locale": "en-AU",
+ "generated": "2026-12-10T09:41:02"
 }

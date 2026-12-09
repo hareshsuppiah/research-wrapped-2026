@@ -1,6 +1,7 @@
 """Tests for the config loader and the parts of step 3 that need no network."""
 
 import config
+import resolve
 import stats
 
 
@@ -40,3 +41,20 @@ def test_short_authors():
     assert stats.short_authors(a("Ada Lovelace", "Charles Babbage")) == "Lovelace & Babbage"
     assert stats.short_authors(a("Ada Lovelace", "Charles Babbage", "Mary Somerville")) == "Lovelace et al."
     assert stats.short_authors(a("ATLAS Collaboration", "Ada Lovelace", "X Y")) == "ATLAS Collaboration et al."
+
+
+def test_crossref_date_takes_earliest_full_date():
+    msg = {
+        "published-print": {"date-parts": [[2026, 11, 5]]},
+        "published-online": {"date-parts": [[2026, 10, 21]]},
+        "issued": {"date-parts": [[2026, 10]]},  # month only: ignored
+    }
+    assert resolve.crossref_date(msg) == "2026-10-21"
+    assert resolve.crossref_date({"issued": {"date-parts": [[2026]]}}) is None
+
+
+def test_came_out():
+    assert stats.came_out({"date": "2026-10-21", "date_crossref": "2026-10-13"}) == "2026-10-13"
+    assert stats.came_out({"date": "2026-01-01", "date_crossref": None}) is None  # year-only placeholder
+    assert stats.came_out({"date": "2026-01-01", "date_crossref": "2026-01-01"}) == "2026-01-01"
+    assert stats.came_out({"date": "2026-01-01", "date_crossref": "2026-03-04"}) == "2026-03-04"

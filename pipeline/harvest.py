@@ -255,7 +255,7 @@ def event(source: str, ts: datetime, url: str, title: str, seconds: float, rules
     if not hit:
         return None
     host, id_type, id_value = hit
-    return dict(source=source, time=ts.isoformat(), host=host, id_type=id_type, id_value=id_value,
+    return dict(source=source, time=ts.astimezone().isoformat(), host=host, id_type=id_type, id_value=id_value,
                 title=clean_title(title), seconds=round(seconds or 0), url=url[:300])
 
 
@@ -350,8 +350,7 @@ def doi_file_events(path: Path, year: int) -> list[dict]:
             if not m:
                 continue
             when = next((r[k] for k in ("date", "read", "time", "date added") if r.get(k)), f"{year}-01-01")
-            ts = datetime.fromisoformat(when[:19].replace(" ", "T"))
-            ts = ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)
+            ts = datetime.fromisoformat(when[:19].replace(" ", "T")).astimezone()  # no zone given: your local time
             if ts.year != year:
                 continue
             rows.append(dict(source=f"file:{path.name}", time=ts.isoformat(), host="file", id_type="doi",
@@ -378,7 +377,7 @@ def download_events(start: datetime, end: datetime, rules: Rules) -> list[dict]:
         host, id_type, id_value = hit
         dates = {d for d in [meta.get("kMDItemFSCreationDate"), *(meta.get("kMDItemUsedDates") or [])] if d}
         for d in dates:
-            d = d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+            d = (d if d.tzinfo else d.replace(tzinfo=timezone.utc)).astimezone()
             if start <= d < end:
                 rows.append(dict(source="downloads", time=d.isoformat(), host=host, id_type=id_type,
                                  id_value=id_value, title=Path(f).stem, seconds=0, url=""))
@@ -412,8 +411,9 @@ def dedupe(rows: list[dict]) -> list[dict]:
 def main(cfg: config.Config | None = None) -> None:
     cfg = cfg or config.load()
     rules = rules_for(cfg)
-    start = datetime(cfg.year, 1, 1, tzinfo=timezone.utc)
-    end = datetime(cfg.year + 1, 1, 1, tzinfo=timezone.utc)
+    # Times are kept in your computer's time zone, so a 9 am read counts on the right day
+    start = datetime(cfg.year, 1, 1).astimezone()
+    end = datetime(cfg.year + 1, 1, 1).astimezone()
 
     rows: list[dict] = []
     for label, db in find_histories(cfg):

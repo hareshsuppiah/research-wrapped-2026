@@ -1,9 +1,9 @@
 import React from 'react';
 import {interpolate, useCurrentFrame} from 'remotion';
 import {ContourMode, Contours, PaletteName} from '../Contours';
-import {data, fmtDate} from '../data';
+import {data, fmtDate, noun, plural} from '../data';
 import {C, body, wide} from '../theme';
-import {Center, Counter, Rise, Story, clamp} from '../ui';
+import {Center, Counter, Rise, Story, clamp, truncate} from '../ui';
 
 /** Shrink a big number's font so long values (e.g. 165,584) stay inside the card. */
 const fit = (n: number, max: number) => Math.min(max, Math.floor(930 / (n.toLocaleString('en-US').length * 0.74)));
@@ -62,10 +62,11 @@ export const Total: React.FC = () => {
 			lead="This year you opened"
 			big={<Counter to={t.papers} start={10} dur={50} />}
 			bigSize={fit(t.papers, 280)}
-			after="papers"
+			after={noun(t.papers, 'paper')}
 			sub={
 				<>
-					That’s <b>{t.visits} visits</b> across <b>{t.days} days</b>. Your browser tabs need a holiday.
+					That’s <b>{plural(t.visits, 'visit')}</b> across <b>{plural(t.days, 'day')}</b>.
+					{t.visits >= 3 * t.days ? ' Your browser tabs need a holiday.' : ''}
 				</>
 			}
 			footnote={`Tracked ${fmtDate(data.window.from)} – ${fmtDate(data.window.to)} ${data.year}`}
@@ -81,8 +82,14 @@ export const Fields: React.FC = () => (
 		accent={C.lilac}
 		lead="You jumped between"
 		big={<Counter to={data.totals.fields} start={8} dur={36} />}
-		after="research fields"
-		sub="Interdisciplinary doesn’t quite cover it."
+		after={noun(data.totals.fields, 'research field')}
+		sub={
+			data.totals.fields >= 8
+				? 'Interdisciplinary doesn’t quite cover it.'
+				: data.totals.fields >= 4
+					? 'Never one lane for long.'
+					: 'You knew exactly where you were going.'
+		}
 	/>
 );
 
@@ -110,8 +117,13 @@ const Rings: React.FC = () => {
 	);
 };
 
+const cameOut = (days: number) =>
+	days === 0 ? 'the day it came out' : days === 1 ? 'the day after it came out' : `${days} days after it came out`;
+
 export const TimeSpan: React.FC = () => {
 	const tm = data.timeMachine;
+	const fresh = tm.freshest;
+	if (!tm.oldest) return null;
 	return (
 		<Statement
 			palette="coral"
@@ -121,11 +133,15 @@ export const TimeSpan: React.FC = () => {
 			behind={<Rings />}
 			lead="Your reading spanned"
 			big={<Counter to={tm.span} start={8} dur={40} />}
-			after="years"
+			after={noun(tm.span, 'year')}
 			sub={
 				<>
-					From <b>“{tm.oldest.title}”</b> ({tm.oldest.year}) to a paper you opened
-					{tm.freshest ? ` ${tm.freshest.lagDays} days after it came out.` : ' this month.'}
+					Your oldest read: <b>“{truncate(tm.oldest.title, 64)}”</b> ({tm.oldest.year}).
+					{fresh ? (
+						<div style={{marginTop: 22}}>
+							Your freshest: <b>“{truncate(fresh.title, 64)}”</b>, opened {cameOut(fresh.lagDays)}.
+						</div>
+					) : null}
 				</>
 			}
 		/>
@@ -134,6 +150,7 @@ export const TimeSpan: React.FC = () => {
 
 export const Classic: React.FC = () => {
 	const c = data.classic;
+	if (!c) return null;
 	return (
 		<Statement
 			palette="aurora"
@@ -143,12 +160,12 @@ export const Classic: React.FC = () => {
 			lead="Your most-cited read has"
 			big={<Counter to={c.cited_by} start={8} dur={45} />}
 			bigSize={fit(c.cited_by, 230)}
-			after="citations"
+			after={noun(c.cited_by, 'citation')}
 			sub={
 				<>
 					<b>“{c.title}”</b>
 					<br />
-					{c.authors}, {c.year}. A classic for a reason.
+					{c.authors}, {c.year}.{c.cited_by >= 1000 ? ' A classic for a reason.' : ''}
 				</>
 			}
 		/>
@@ -163,7 +180,7 @@ export const DeepCuts: React.FC = () => (
 		accent={C.coral}
 		lead="You also dug up"
 		big={<Counter to={data.deepCuts.count} start={8} dur={30} />}
-		after="hidden gems"
+		after={noun(data.deepCuts.count, 'hidden gem')}
 		sub="Journal papers at least two years old with fewer than 10 citations. You got there early."
 	/>
 );

@@ -7,7 +7,9 @@ Pick a different file with --config path/to/file.toml or RW_CONFIG=...
 
 from __future__ import annotations
 
+import locale
 import os
+import subprocess
 import sys
 import tomllib
 from dataclasses import dataclass, field
@@ -19,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 @dataclass
 class Config:
     year: int = 2026
+    locale: str = "en-US"
     own_names: list[str] = field(default_factory=list)
     own_ids: list[str] = field(default_factory=list)
     browsers: str | list[str] = "auto"
@@ -34,6 +37,19 @@ class Config:
     data_dir: Path = ROOT / "data"
     out: Path = ROOT / "video" / "src" / "data" / "wrapped.json"
     source: Path | None = None
+
+
+def system_locale() -> str:
+    """Your computer's region setting, e.g. "en-AU", used to format dates on the cards."""
+    candidates = [os.environ.get("LC_ALL"), os.environ.get("LANG")]
+    if sys.platform == "darwin":  # macOS keeps the region in user defaults, not the shell
+        mac = subprocess.run(["defaults", "read", "-g", "AppleLocale"], capture_output=True, text=True).stdout
+        candidates.insert(0, mac.strip().split("@")[0])
+    candidates.append(locale.getlocale()[0])
+    for value in candidates:
+        if value and value[:2].isalpha() and value not in ("C", "POSIX"):
+            return value.split(".")[0].replace("_", "-")
+    return "en-US"
 
 
 def _path(p: str) -> Path:
@@ -53,6 +69,7 @@ def load(path: str | Path | None = None) -> Config:
     you, src, priv, paths = (raw.get(k, {}) for k in ("you", "sources", "privacy", "paths"))
     return Config(
         year=int(raw.get("year", 2026)),
+        locale=raw.get("locale") or system_locale(),
         own_names=list(you.get("names", [])),
         own_ids=[i.lower() for i in you.get("openalex_ids", [])],
         browsers=src.get("browsers", "auto"),

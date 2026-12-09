@@ -57,6 +57,19 @@ def short_authors(p: dict) -> str:
     return last if len(names) == 1 else f"{last} & {names[1].split()[-1]}" if len(names) == 2 else f"{last} et al."
 
 
+def came_out(p: dict) -> str | None:
+    """Earliest full date the paper was public, from OpenAlex and Crossref.
+
+    OpenAlex uses 1 January when it only knows the year, so a 1 January date
+    counts only if Crossref has the same date.
+    """
+    oa, cr = p.get("date"), p.get("date_crossref")
+    if oa and oa.endswith("-01-01") and cr != oa:
+        oa = None
+    dates = [d for d in (oa, cr) if d and len(d) == 10]
+    return min(dates) if dates else None
+
+
 def source_label(events: list[dict]) -> str:
     """Footnote for the end card, e.g. "Chrome history" or "Reading list"."""
     kinds = Counter(e["source"].split(":")[0] for e in events).most_common()
@@ -157,20 +170,21 @@ def main(cfg: config.Config | None = None) -> None:
                 "days": p["days"], "visits": p["visits"], "genre": p["genre"], "cited_by": p["cites"],
                 "type": p["type"]}
 
-    # Time machine
-    oldest = min(featured, key=lambda p: (p["year"] or 9999))
-    fresh = []
+    # Time machine. Both papers are named on the card, so both come from `featured`.
+    # "Came out" = the earliest full date OpenAlex or Crossref has (online-first usually).
     for p in papers:
-        if p.get("date"):
-            lag = (date.fromisoformat(p["first_read"]) - date.fromisoformat(p["date"])).days
-            if lag >= 0:
-                fresh.append((lag, p))
-    fastest = min(fresh, key=lambda x: x[0]) if fresh else None
+        p["came_out"] = came_out(p)
+    dated = [p for p in featured if p["year"]]
+    oldest = min(dated, key=lambda p: p["year"]) if dated else None
+    fresh = [((date.fromisoformat(p["first_read"]) - date.fromisoformat(p["came_out"])).days, p)
+             for p in featured if p["came_out"]]
+    fastest = min(((lag, p) for lag, p in fresh if lag >= 0), key=lambda x: x[0], default=None)
+    newest_year = max((int(p["came_out"][:4]) if p["came_out"] else p["year"] for p in papers if p["year"]), default=None)
     years = Counter(p["year"] for p in papers if p["year"])
 
     # Classic vs deep cut
     journal_featured = [p for p in featured if p["type"] in JOURNAL_TYPES]
-    classic = max(journal_featured, key=lambda p: p["cites"])
+    classic = max(journal_featured, key=lambda p: p["cites"], default=None)
     # Deep cuts: journal papers at least 2 years old that are still under 10 citations (both sources agree)
     under10 = [p for p in journal_featured if p["year"] and p["year"] <= YEAR - 2 and p["cites"] < 10]
 
@@ -221,12 +235,13 @@ def main(cfg: config.Config | None = None) -> None:
         "topPaper": card(ranked[0]),
         "top5": [card(p) for p in ranked[:5]],
         "timeMachine": {
-            "oldest": card(oldest), "span": YEAR - (oldest["year"] or YEAR),
+            "oldest": card(oldest) if oldest else None,
+            "span": newest_year - oldest["year"] if oldest else 0, "newestYear": newest_year,
             "freshest": {**card(fastest[1]), "lagDays": fastest[0]} if fastest else None,
             "thisYear": years.get(YEAR, 0),
             "years": sorted([{"year": y, "n": n} for y, n in years.items()], key=lambda d: d["year"]),
         },
-        "classic": card(classic),
+        "classic": card(classic) if classic else None,
         "deepCuts": {"count": len(under10), "example": card(min([p for p in under10 if p["cites"] >= 1 and p is not oldest
                                          and "proceedings" not in (p["journal"] or "").lower()] or under10,
                                         key=lambda p: (p["cites"], p["year"]))) if under10 else None,
@@ -235,6 +250,7 @@ def main(cfg: config.Config | None = None) -> None:
         "dots": dots,
         "persona": {"name": persona[0], "line": persona[1]},
         "source": source_label(events),
+        "locale": cfg.locale,
         "generated": datetime.now().isoformat(timespec="seconds"),
     }
     cfg.out.parent.mkdir(parents=True, exist_ok=True)

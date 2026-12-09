@@ -2,7 +2,7 @@
 
 import json
 import sqlite3
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 import pytest
 
@@ -115,7 +115,8 @@ def test_chromium_history(tmp_path):
     assert rows[0]["id_value"] == "10.1038/nature14539"
     assert rows[0]["title"] == "Deep learning"
     assert rows[0]["seconds"] == 90
-    assert rows[0]["time"].startswith(f"{YEAR}-03-01")
+    # stored in local time; the same instant in UTC is 1 March
+    assert datetime.fromisoformat(rows[0]["time"]).astimezone(timezone.utc).date() == date(YEAR, 3, 1)
 
 
 def test_firefox_history(tmp_path):

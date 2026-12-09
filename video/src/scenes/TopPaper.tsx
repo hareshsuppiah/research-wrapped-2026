@@ -1,7 +1,7 @@
 import React from 'react';
 import {useCurrentFrame, useVideoConfig} from 'remotion';
 import {Contours} from '../Contours';
-import {data} from '../data';
+import {data, plural} from '../data';
 import {C, body, cond, wide} from '../theme';
 import {Rise, Story, pop} from '../ui';
 
@@ -66,7 +66,9 @@ export const TopPaper: React.FC = () => {
 				</Rise>
 				<Rise delay={42} style={{marginTop: 48}}>
 					<div style={{...wide(40, 800), color: C.mint}}>
-						You came back to it on {p.days} different days.
+						{p.days > 1
+							? `You came back to it on ${p.days} different days.`
+							: `You opened it ${p.visits === 1 ? 'once' : plural(p.visits, 'time')}.`}
 					</div>
 				</Rise>
 			</div>
