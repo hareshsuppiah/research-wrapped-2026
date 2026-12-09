@@ -158,3 +158,13 @@ def test_doi_file_zotero_style(tmp_path):
                  '"No DOI","",""\n')
     rows = harvest.doi_file_events(f, YEAR)
     assert [(r["id_value"], r["time"][:10]) for r in rows] == [("10.1038/nature14539", f"{YEAR}-04-02")]
+
+
+def test_dedupe_across_sources():
+    base = dict(host="doi.org", id_type="doi", id_value="10.1038/nature14539", title="", seconds=0, url="")
+    local = {**base, "source": "chrome:Default", "time": f"{YEAR}-03-01T09:12:44.123456+00:00", "seconds": 95}
+    takeout = {**base, "source": "takeout:BrowserHistory.json", "time": f"{YEAR}-03-01T09:12:44.123000+00:00"}
+    later = {**base, "source": "chrome:Default", "time": f"{YEAR}-03-02T10:00:00+00:00"}
+    assert harvest.dedupe([local, takeout, later]) == [local, later]
+    titled = {**takeout, "title": "Deep learning", "seconds": 120}
+    assert harvest.dedupe([local, titled])[0] | {} == {**local, "title": "Deep learning", "seconds": 120}

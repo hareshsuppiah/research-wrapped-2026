@@ -385,6 +385,27 @@ def download_events(start: datetime, end: datetime, rules: Rules) -> list[dict]:
     return rows
 
 
+def dedupe(rows: list[dict]) -> list[dict]:
+    """Keep one event per paper per minute.
+
+    Opening one paper often logs several visits (doi.org redirect, publisher page,
+    PDF), and a Takeout export repeats your local history. Earlier sources win,
+    because local history records how long the tab was open."""
+    kept: dict[tuple, dict] = {}
+    for r in rows:
+        key = (r["id_type"], r["id_value"] or r["title"], r["time"][:16])
+        if key not in kept:
+            kept[key] = dict(r)
+        else:  # keep the most useful details from each copy
+            k = kept[key]
+            k["title"] = k["title"] or r["title"]
+            k["seconds"] = max(k["seconds"], r["seconds"])
+    out = list(kept.values())
+    if len(out) < len(rows):
+        print(f"  merged {len(rows) - len(out)} repeat events (redirects, reloads, overlapping sources)")
+    return out
+
+
 # ---------------------------------------------------------------------------
 
 
@@ -412,6 +433,7 @@ def main(cfg: config.Config | None = None) -> None:
         print(f"  {'downloads':28} {len(got):5} PDFs")
         rows += got
 
+    rows = dedupe(rows)
     out = cfg.data_dir / "events.csv"
     if not rows:
         sys.exit(f"No paper visits found for {cfg.year}. Check [sources] in {cfg.source}.")
