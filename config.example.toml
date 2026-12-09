@@ -1,0 +1,52 @@
+# Research Wrapped settings.
+# Copy this file to config.toml (which git ignores) and edit it.
+# Paths are relative to the repo root; ~ works.
+
+year = 2026
+
+[you]
+# Your own papers are left out. Any paper with an author whose name contains
+# one of these words is treated as yours. This check runs on your machine.
+names = []                  # e.g. ["Lovelace"]
+# More precise: your OpenAlex author IDs (search your name at openalex.org).
+openalex_ids = []           # e.g. ["A5023888391"]
+
+[sources]
+# "auto" reads every browser it finds: chrome, chromium, edge, brave, arc,
+# vivaldi, firefox. Or list the ones you want, e.g. ["chrome"].
+browsers = "auto"
+# Extra history databases: a Chromium "History" file or a Firefox places.sqlite.
+history_files = []
+# Google Takeout exports (Chrome/BrowserHistory.json or My Activity JSON).
+# Browsers only keep about 90 days locally; Takeout can reach further back.
+takeout_files = []
+# CSVs with a "doi" column and a "date" column. A Zotero CSV export works.
+doi_files = []
+# macOS only: PDFs in ~/Downloads that were downloaded from a paper's page.
+downloads = true
+
+[privacy]
+# Peer review and submission systems are always excluded (see EXCLUDE_HOSTS
+# in pipeline/harvest.py). Add more host patterns (regex) here.
+exclude_hosts = []          # e.g. ['mypublications\.example\.edu']
+# Library proxy domains. Common EZproxy forms are detected already; add yours
+# if links through your library show up unresolved.
+proxy_suffixes = []         # e.g. ["ezproxy.example.edu"]
+# OpenAlex institution IDs whose papers count in the totals but are never
+# named or featured. Useful for your own institution, so colleagues' work
+# does not take over the video.
+hide_institutions = []      # e.g. ["https://openalex.org/I123456789"]
+# DOIs or OpenAlex IDs to drop entirely, after you check data/review.csv.
+exclude = []
+
+# Reading "genres": up to five, as name = "regex". Each paper goes to the
+# genre whose pattern best matches its topics, title and keywords; the rest
+# become "Side Quests". Leave this table empty to use your top OpenAlex
+# subfields instead.
+[genres]
+# "Machine Learning" = 'machine learning|neural|language model|\bai\b'
+# "Genomics" = 'genom|sequencing|crispr|gene expression'
+
+[paths]
+data_dir = "data"                       # your history-derived files; git ignores this
+out = "video/src/data/wrapped.json"     # what the video reads

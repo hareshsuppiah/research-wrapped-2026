@@ -1,0 +1,261 @@
+"""Step 3: turn <data_dir>/papers.json into the numbers the video shows.
+
+Writes the video's data file (video/src/data/wrapped.json by default) and
+<data_dir>/review.csv: your reading list, to check by eye before you post.
+
+Run: uv run python pipeline/stats.py [--config config.toml]
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import re
+import statistics
+from collections import Counter, defaultdict
+from datetime import date, datetime
+
+import pycountry
+
+import config
+
+JOURNAL_TYPES = {"article", "review"}
+SKIP_TYPES = {"dataset", "erratum", "paratext", "retraction", "peer-review"}
+OTHER = "Side Quests"
+MAX_GENRES = 5  # the video has room for five plus "Side Quests"
+# Stand-in colours for genres; the video keeps its own palette in video/src/data.ts
+COLORS = ["#A797FF", "#CDF564", "#F58A7E", "#F7C65A", "#8DF0DF", "#F4F4EF"]
+
+
+def auto_genres(papers: list[dict]) -> list[str]:
+    """No [genres] in the config: use your most-read OpenAlex subfields."""
+    top = Counter(p["subfield"] for p in papers if p.get("subfield")).most_common(MAX_GENRES)
+    return [name for name, n in top if n >= 2]
+
+
+def genre_of(p: dict, genres: list[tuple[str, str]]) -> int:
+    """Index of the best matching genre, or len(genres) for "Side Quests"."""
+    scores = []
+    for _, pat in genres:
+        rx = re.compile(pat, re.I)
+        s = 3 * bool(rx.search(p.get("topic") or ""))
+        s += 2 * sum(bool(rx.search(t)) for t in p.get("topics") or [])
+        s += 2 * bool(rx.search(p.get("title") or ""))
+        s += sum(bool(rx.search(k)) for k in p.get("keywords") or [])
+        scores.append(s)
+    best = max(scores)
+    return scores.index(best) if scores and best >= 2 else len(genres)
+
+
+def short_authors(p: dict) -> str:
+    names = [a["name"] for a in p["authors"]]
+    if not names:
+        return ""
+    first = names[0]
+    # Group authors ("AI Cosmos Team") keep their full name
+    last = first if re.search(r"\b(team|group|consortium|collaboration|committee)\b", first, re.I) else first.split()[-1]
+    return last if len(names) == 1 else f"{last} & {names[1].split()[-1]}" if len(names) == 2 else f"{last} et al."
+
+
+def source_label(events: list[dict]) -> str:
+    """Footnote for the end card, e.g. "Chrome history" or "Reading list"."""
+    kinds = Counter(e["source"].split(":")[0] for e in events).most_common()
+    names = {"file": "Reading list", "takeout": "Chrome history", "downloads": "Downloads", "firefox": "Firefox history"}
+    labels = []
+    for k, _ in kinds:
+        label = names.get(k) or f"{k.capitalize()} history"
+        if label not in labels:
+            labels.append(label)
+    return " + ".join(labels[:2])
+
+
+def country(code: str) -> dict:
+    c = pycountry.countries.get(alpha_2=code)
+    name = getattr(c, "common_name", None) or (c.name if c else code)
+    return {"code": code, "numeric": c.numeric if c else None, "name": name}
+
+
+def main(cfg: config.Config | None = None) -> None:
+    cfg = cfg or config.load()
+    YEAR = cfg.year
+    raw = json.loads((cfg.data_dir / "papers.json").read_text())
+    # Things to drop after checking review.csv: [privacy] exclude, or one per line in <data_dir>/exclude.txt
+    excluded = set(cfg.exclude)
+    exclude_txt = cfg.data_dir / "exclude.txt"
+    if exclude_txt.exists():
+        excluded |= {l.strip().lower() for l in exclude_txt.read_text().splitlines() if l.strip() and not l.startswith("#")}
+    papers = [
+        p for p in raw["papers"]
+        if not p["own"] and p["type"] not in SKIP_TYPES
+        and p["openalex"].lower() not in excluded and (p["doi"] or "").lower() not in excluded
+    ]
+    inst = raw["institutions"]
+    if cfg.genres:  # your own rules: name = "regex" on topics, title and keywords
+        genre_rules = list(cfg.genres.items())[:MAX_GENRES]
+        for p in papers:
+            p["genre"] = genre_of(p, genre_rules)
+    else:  # one genre per top subfield
+        subfields = auto_genres(papers)
+        genre_rules = [(name, "") for name in subfields]
+        for p in papers:
+            p["genre"] = subfields.index(p["subfield"]) if p.get("subfield") in subfields else len(subfields)
+    for p in papers:
+        p["days"] = len({e["time"][:10] for e in p["events"]})
+        p["visits"] = len(p["events"])
+        p["first_read"] = p["events"][0]["time"][:10]
+    papers.sort(key=lambda p: p["first_read"])
+
+    # Papers from [privacy] hide_institutions count toward totals but are never named.
+    # Affiliations are often missing, so also catch any author seen with that affiliation elsewhere.
+    hidden = set(cfg.hide_institutions)
+    hidden_authors = {a["id"] for q in raw["papers"] for a in q["authors"] if a["id"] and hidden & set(a["institutions"])}
+    for p in papers:
+        p["hidden"] = any(hidden & set(a["institutions"]) or a["id"] in hidden_authors for a in p["authors"])
+        p["cites"] = max(p["cited_by"] or 0, p.get("cited_by_crossref") or 0)
+    featured = [p for p in papers if not p["hidden"]]
+
+    names = [g[0] for g in genre_rules] + [OTHER]
+    colors = [COLORS[i % (len(COLORS) - 1)] for i in range(len(genre_rules))] + [COLORS[-1]]
+    gcount = Counter(p["genre"] for p in papers)
+    genres = [
+        {"name": names[i], "color": colors[i], "count": gcount[i],
+         "share": round(gcount[i] / len(papers), 3)}
+        for i in sorted(gcount, key=lambda i: -gcount[i])
+    ]
+
+    # Authors on repeat: distinct papers per author ID
+    by_author: dict[str, list] = defaultdict(list)
+    author_meta: dict[str, dict] = {}
+    for p in featured:
+        for a in p["authors"]:
+            key = a["id"] or f"name:{a['name'].lower()}"
+            by_author[key].append(p)
+            m = author_meta.setdefault(key, {"name": a["name"], "inst": Counter(), "cc": Counter()})
+            m["inst"].update(a["institutions"])
+            m["cc"].update(a["countries"])
+    top_authors = []
+    for aid, ps in sorted(by_author.items(), key=lambda kv: (-len(kv[1]), -sum(p["visits"] for p in kv[1])))[:5]:
+        m = author_meta[aid]
+        inst_id = m["inst"].most_common(1)[0][0] if m["inst"] else None
+        top_authors.append({
+            "name": m["name"], "papers": len(ps),
+            "initials": "".join(w[0] for w in re.sub(r"[^\w\s-]", "", m["name"]).split()[:: max(1, len(m["name"].split()) - 1)])[:2].upper(),
+            "institution": inst.get(inst_id, {}).get("display_name") if inst_id else None,
+            "country": country(m["cc"].most_common(1)[0][0])["name"] if m["cc"] else None,
+            "genre": Counter(p["genre"] for p in ps).most_common(1)[0][0],
+        })
+
+    ranked = sorted(featured, key=lambda p: (-p["days"], -p["visits"]))
+
+    def nice_title(t: str) -> str:
+        t = re.sub(r"<[^>]+>", "", t or "").strip()
+        return t.title() if t.isupper() or t.islower() else t
+
+    def card(p: dict) -> dict:
+        return {"title": nice_title(p["title"]), "authors": short_authors(p),
+                "journal": nice_title(p["journal"]) or None, "year": p["year"],
+                "days": p["days"], "visits": p["visits"], "genre": p["genre"], "cited_by": p["cites"],
+                "type": p["type"]}
+
+    # Time machine
+    oldest = min(featured, key=lambda p: (p["year"] or 9999))
+    fresh = []
+    for p in papers:
+        if p.get("date"):
+            lag = (date.fromisoformat(p["first_read"]) - date.fromisoformat(p["date"])).days
+            if lag >= 0:
+                fresh.append((lag, p))
+    fastest = min(fresh, key=lambda x: x[0]) if fresh else None
+    years = Counter(p["year"] for p in papers if p["year"])
+
+    # Classic vs deep cut
+    journal_featured = [p for p in featured if p["type"] in JOURNAL_TYPES]
+    classic = max(journal_featured, key=lambda p: p["cites"])
+    # Deep cuts: journal papers at least 2 years old that are still under 10 citations (both sources agree)
+    under10 = [p for p in journal_featured if p["year"] and p["year"] <= YEAR - 2 and p["cites"] < 10]
+
+    # Where the research came from
+    cc = Counter(c for p in papers for c in sorted({c for a in p["authors"] for c in a["countries"]}))
+    inst_ids = Counter(i for p in papers for i in sorted({i for a in p["authors"] for i in a["institutions"]}))
+    dots = []
+    for iid, n in inst_ids.items():
+        g = (inst.get(iid) or {}).get("geo") or {}
+        if g.get("latitude") is not None:
+            dots.append({"lat": round(g["latitude"], 3), "lon": round(g["longitude"], 3), "n": n,
+                         "genre": Counter(p["genre"] for p in papers
+                                          if any(iid in a["institutions"] for a in p["authors"])).most_common(1)[0][0]})
+
+    # Reading personality (simple, transparent rules)
+    fields = {p["field"] for p in papers if p["field"]}
+    top_share = genres[0]["share"]
+    ages = [YEAR - p["year"] for p in papers if p["year"]]
+    new_share = sum(p["year"] == YEAR for p in papers) / len(papers)
+    if top_share >= 0.5:
+        persona = ("The Deep Diver", f"Half your reading lived in one world: {genres[0]['name']}.")
+    elif statistics.median(ages) >= 8:
+        persona = ("The Time Traveller", "You keep going back to the foundations.")
+    elif len(fields) >= 6 and top_share < 0.4:
+        persona = ("The Cross-Pollinator",
+                   f"{len(fields)} fields, {len(cc)} countries. You carry ideas from one field into another.")
+    elif new_share >= 0.4:
+        persona = ("The Early Adopter", "If it came out this year, you'd already read it.")
+    else:
+        persona = ("The Curator", "A little of everything, chosen with care.")
+
+    events = [e for p in papers for e in p["events"]]
+    span = sorted(e["time"][:10] for e in events)
+    out = {
+        "year": YEAR,
+        "window": {"from": span[0], "to": span[-1]},
+        "totals": {
+            "papers": len(papers), "visits": len(events), "days": len({e["time"][:10] for e in events}),
+            "journals": len({p["journal"] for p in papers if p["journal"]}),
+            "authors": len(by_author), "countries": len(cc), "institutions": len(inst_ids),
+            "fields": len(fields), "open_access": round(sum(bool(p["oa"]) for p in papers) / len(papers), 3),
+        },
+        "genres": genres,
+        "genreColors": colors,
+        "genreNames": names,
+        "tiles": [{"g": p["genre"], "y": p["year"]} for p in papers],
+        "topAuthors": top_authors,
+        "topPaper": card(ranked[0]),
+        "top5": [card(p) for p in ranked[:5]],
+        "timeMachine": {
+            "oldest": card(oldest), "span": YEAR - (oldest["year"] or YEAR),
+            "freshest": {**card(fastest[1]), "lagDays": fastest[0]} if fastest else None,
+            "thisYear": years.get(YEAR, 0),
+            "years": sorted([{"year": y, "n": n} for y, n in years.items()], key=lambda d: d["year"]),
+        },
+        "classic": card(classic),
+        "deepCuts": {"count": len(under10), "example": card(min([p for p in under10 if p["cites"] >= 1 and p is not oldest
+                                         and "proceedings" not in (p["journal"] or "").lower()] or under10,
+                                        key=lambda p: (p["cites"], p["year"]))) if under10 else None,
+                     "list": [card(p) for p in sorted(under10, key=lambda p: p["cites"])]},
+        "countries": [{**country(c), "n": n} for c, n in cc.most_common()],
+        "dots": dots,
+        "persona": {"name": persona[0], "line": persona[1]},
+        "source": source_label(events),
+        "generated": datetime.now().isoformat(timespec="seconds"),
+    }
+    cfg.out.parent.mkdir(parents=True, exist_ok=True)
+    cfg.out.write_text(json.dumps(out, indent=1, ensure_ascii=False))
+
+    review = cfg.data_dir / "review.csv"
+    with review.open("w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["genre", "days", "visits", "year", "journal", "title", "authors", "doi", "openalex"])
+        for p in ranked:
+            w.writerow([names[p["genre"]], p["days"], p["visits"], p["year"], p["journal"], p["title"],
+                        short_authors(p), p["doi"], p["openalex"]])
+
+    t = out["totals"]
+    print(f"{t['papers']} papers, {t['countries']} countries, {t['journals']} journals, persona: {persona[0]}")
+    for g in genres:
+        print(f"  {g['name']:26} {g['count']:3}  {g['share']:.0%}")
+    print("top authors:", [(a['name'], a['papers']) for a in top_authors])
+    print("top paper:", out["topPaper"]["title"][:70], out["topPaper"]["days"], "days")
+    print(f"-> {cfg.out}\n-> {review} (check this before posting)")
+
+
+if __name__ == "__main__":
+    main()

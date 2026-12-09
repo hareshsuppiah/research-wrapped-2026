@@ -1,0 +1,85 @@
+import React from 'react';
+import {TransitionSeries, linearTiming} from '@remotion/transitions';
+import type {TransitionPresentation, TransitionPresentationComponentProps} from '@remotion/transitions';
+import {AbsoluteFill, interpolate, useCurrentFrame} from 'remotion';
+import {Authors} from './scenes/Authors';
+import {Genres} from './scenes/Genres';
+import {Globe} from './scenes/Globe';
+import {Intro} from './scenes/Intro';
+import {Classic, DeepCuts, Fields, Persona, TimeSpan, Total} from './scenes/Statements';
+import {Summary} from './scenes/Summary';
+import {TopPaper} from './scenes/TopPaper';
+import {TopPapers} from './scenes/TopPapers';
+import {C} from './theme';
+import {clamp} from './ui';
+
+// Scene lengths in frames. All sit on a 120 BPM grid (15 frames per beat at 30 fps).
+const SCENES: {name: string; len: number; Comp: React.FC}[] = [
+	{name: 'Intro', len: 150, Comp: Intro},
+	{name: 'Total', len: 150, Comp: Total},
+	{name: 'Fields', len: 120, Comp: Fields},
+	{name: 'Genres', len: 195, Comp: Genres},
+	{name: 'Authors', len: 210, Comp: Authors},
+	{name: 'Top paper', len: 180, Comp: TopPaper},
+	{name: 'Top papers', len: 195, Comp: TopPapers},
+	{name: 'Time span', len: 165, Comp: TimeSpan},
+	{name: 'Globe', len: 210, Comp: Globe},
+	{name: 'Classic', len: 135, Comp: Classic},
+	{name: 'Deep cuts', len: 120, Comp: DeepCuts},
+	{name: 'Persona', len: 150, Comp: Persona},
+	{name: 'Summary', len: 240, Comp: Summary},
+];
+const XF = 15; // crossfade length
+
+/** Soft dip: the outgoing card clears before the incoming card's text arrives, so text never overlaps. */
+const SoftDip: React.FC<TransitionPresentationComponentProps<Record<string, never>>> = ({
+	children,
+	presentationDirection,
+	presentationProgress,
+}) => {
+	const o =
+		presentationDirection === 'exiting'
+			? interpolate(presentationProgress, [0, 0.55], [1, 0], clamp)
+			: interpolate(presentationProgress, [0.35, 1], [0, 1], clamp);
+	return <AbsoluteFill style={{opacity: o}}>{children}</AbsoluteFill>;
+};
+const softDip = (): TransitionPresentation<Record<string, never>> => ({component: SoftDip, props: {}});
+
+const starts = SCENES.map((_, i) => SCENES.slice(0, i).reduce((a, s) => a + s.len - XF, 0));
+export const DURATION = SCENES.reduce((a, s) => a + s.len, 0) - XF * (SCENES.length - 1);
+
+/** Story-style segmented progress bar across the top. */
+const Progress: React.FC = () => {
+	const frame = useCurrentFrame();
+	return (
+		<div style={{position: 'absolute', left: 44, right: 44, top: 64, display: 'flex', gap: 8}}>
+			{SCENES.map((s, i) => (
+				<div key={s.name} style={{flex: 1, height: 6, borderRadius: 3, background: 'rgba(244,244,239,0.22)', overflow: 'hidden'}}>
+					<div
+						style={{
+							height: '100%',
+							background: C.text,
+							width: `${interpolate(frame, [starts[i], starts[i] + s.len - XF], [0, 100], clamp)}%`,
+						}}
+					/>
+				</div>
+			))}
+		</div>
+	);
+};
+
+export const ResearchWrapped: React.FC = () => (
+	<AbsoluteFill style={{backgroundColor: C.bg}}>
+		<TransitionSeries>
+			{SCENES.flatMap(({name, len, Comp}, i) => [
+				...(i > 0
+					? [<TransitionSeries.Transition key={`t${i}`} presentation={softDip()} timing={linearTiming({durationInFrames: XF})} />]
+					: []),
+				<TransitionSeries.Sequence key={name} name={name} durationInFrames={len}>
+					<Comp />
+				</TransitionSeries.Sequence>,
+			])}
+		</TransitionSeries>
+		<Progress />
+	</AbsoluteFill>
+);

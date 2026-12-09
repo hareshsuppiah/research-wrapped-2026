@@ -1,0 +1,17 @@
+# Personal data: browser-history-derived files, API caches, your settings
+/data/
+/config.toml
+video/src/data/wrapped.json
+
+# Outputs
+/out/
+video/out/
+video/dist/
+
+# Environments and tooling
+.venv/
+__pycache__/
+.pytest_cache/
+video/node_modules/
+.DS_Store
+.env

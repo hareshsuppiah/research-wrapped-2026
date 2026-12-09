@@ -1,0 +1,42 @@
+{
+  "name": "research-wrapped-video",
+  "version": "1.0.0",
+  "description": "Remotion project that turns wrapped.json into a vertical Wrapped-style video of your reading year",
+  "license": "MIT",
+  "engines": {
+    "node": "^20.19.0 || ^22.13.0 || >=24"
+  },
+  "private": true,
+  "dependencies": {
+    "@remotion/cli": "4.0.549",
+    "@remotion/fonts": "4.0.549",
+    "@remotion/transitions": "4.0.549",
+    "d3-geo": "^3.1.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.549",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  },
+  "devDependencies": {
+    "@remotion/eslint-config-flat": "4.0.549",
+    "@types/d3-geo": "^3.1.1",
+    "@types/react": "19.3.0",
+    "@types/topojson-client": "^3.1.5",
+    "@types/web": "0.0.166",
+    "eslint": "10.15.0",
+    "prettier": "3.8.1",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "dev": "node scripts/ensure-data.mjs && remotion studio",
+    "render": "node scripts/ensure-data.mjs && remotion render ResearchWrapped ../out/research-wrapped.mp4",
+    "still": "node scripts/ensure-data.mjs && remotion still ResearchWrapped ../out/still.png --frame=1900",
+    "build": "node scripts/ensure-data.mjs && remotion bundle",
+    "upgrade": "remotion upgrade",
+    "lint": "node scripts/ensure-data.mjs && eslint src && tsc"
+  },
+  "allowScripts": {
+    "esbuild": false
+  }
+}

@@ -1,0 +1,1142 @@
+{
+ "year": 2026,
+ "window": {
+  "from": "2026-01-08",
+  "to": "2026-11-20"
+ },
+ "totals": {
+  "papers": 32,
+  "visits": 56,
+  "days": 55,
+  "journals": 19,
+  "authors": 294,
+  "countries": 18,
+  "institutions": 88,
+  "fields": 6,
+  "open_access": 0.656
+ },
+ "genres": [
+  {
+   "name": "Deep Learning",
+   "color": "#A797FF",
+   "count": 13,
+   "share": 0.406
+  },
+  {
+   "name": "Protein Structure",
+   "color": "#CDF564",
+   "count": 5,
+   "share": 0.156
+  },
+  {
+   "name": "Physics & Information",
+   "color": "#8DF0DF",
+   "count": 5,
+   "share": 0.156
+  },
+  {
+   "name": "Statistics & Methods",
+   "color": "#F7C65A",
+   "count": 4,
+   "share": 0.125
+  },
+  {
+   "name": "Gene Editing",
+   "color": "#F58A7E",
+   "count": 4,
+   "share": 0.125
+  },
+  {
+   "name": "Side Quests",
+   "color": "#F4F4EF",
+   "count": 1,
+   "share": 0.031
+  }
+ ],
+ "genreColors": [
+  "#A797FF",
+  "#CDF564",
+  "#F58A7E",
+  "#F7C65A",
+  "#8DF0DF",
+  "#F4F4EF"
+ ],
+ "genreNames": [
+  "Deep Learning",
+  "Protein Structure",
+  "Gene Editing",
+  "Statistics & Methods",
+  "Physics & Information",
+  "Side Quests"
+ ],
+ "tiles": [
+  {
+   "g": 0,
+   "y": 2015
+  },
+  {
+   "g": 0,
+   "y": 2017
+  },
+  {
+   "g": 1,
+   "y": 2021
+  },
+  {
+   "g": 0,
+   "y": 2017
+  },
+  {
+   "g": 3,
+   "y": 2021
+  },
+  {
+   "g": 5,
+   "y": 2026
+  },
+  {
+   "g": 2,
+   "y": 2012
+  },
+  {
+   "g": 4,
+   "y": 1953
+  },
+  {
+   "g": 0,
+   "y": 1986
+  },
+  {
+   "g": 0,
+   "y": 1998
+  },
+  {
+   "g": 0,
+   "y": 2016
+  },
+  {
+   "g": 4,
+   "y": 1948
+  },
+  {
+   "g": 0,
+   "y": 2026
+  },
+  {
+   "g": 0,
+   "y": 1994
+  },
+  {
+   "g": 0,
+   "y": 2016
+  },
+  {
+   "g": 3,
+   "y": 1958
+  },
+  {
+   "g": 0,
+   "y": 2015
+  },
+  {
+   "g": 0,
+   "y": 2018
+  },
+  {
+   "g": 3,
+   "y": 2026
+  },
+  {
+   "g": 0,
+   "y": 2026
+  },
+  {
+   "g": 1,
+   "y": 2024
+  },
+  {
+   "g": 1,
+   "y": 2021
+  },
+  {
+   "g": 1,
+   "y": 2022
+  },
+  {
+   "g": 1,
+   "y": 2022
+  },
+  {
+   "g": 2,
+   "y": 2014
+  },
+  {
+   "g": 2,
+   "y": 2006
+  },
+  {
+   "g": 0,
+   "y": 2020
+  },
+  {
+   "g": 4,
+   "y": 1953
+  },
+  {
+   "g": 4,
+   "y": 1905
+  },
+  {
+   "g": 4,
+   "y": 1964
+  },
+  {
+   "g": 2,
+   "y": 2022
+  },
+  {
+   "g": 3,
+   "y": 1979
+  }
+ ],
+ "topAuthors": [
+  {
+   "name": "Demis Hassabis",
+   "papers": 8,
+   "initials": "DH",
+   "institution": "Google DeepMind (United Kingdom)",
+   "country": "United Kingdom",
+   "genre": 0
+  },
+  {
+   "name": "Pushmeet Kohli",
+   "papers": 5,
+   "initials": "PK",
+   "institution": "Google DeepMind (United Kingdom)",
+   "country": "United Kingdom",
+   "genre": 1
+  },
+  {
+   "name": "David Silver",
+   "papers": 4,
+   "initials": "DS",
+   "institution": "Google DeepMind (United Kingdom)",
+   "country": "United Kingdom",
+   "genre": 0
+  },
+  {
+   "name": "Geoffrey E. Hinton",
+   "papers": 3,
+   "initials": "GH",
+   "institution": "University of Toronto",
+   "country": "United States",
+   "genre": 0
+  },
+  {
+   "name": "John Jumper",
+   "papers": 3,
+   "initials": "JJ",
+   "institution": "Google DeepMind (United Kingdom)",
+   "country": "United Kingdom",
+   "genre": 1
+  }
+ ],
+ "topPaper": {
+  "title": "Attention Is All You Need",
+  "authors": "Vaswani et al.",
+  "journal": "Neural Information Processing Systems",
+  "year": 2017,
+  "days": 7,
+  "visits": 7,
+  "genre": 0,
+  "cited_by": 130935,
+  "type": "conference-paper"
+ },
+ "top5": [
+  {
+   "title": "Attention Is All You Need",
+   "authors": "Vaswani et al.",
+   "journal": "Neural Information Processing Systems",
+   "year": 2017,
+   "days": 7,
+   "visits": 7,
+   "genre": 0,
+   "cited_by": 130935,
+   "type": "conference-paper"
+  },
+  {
+   "title": "Highly accurate protein structure prediction with AlphaFold",
+   "authors": "Jumper et al.",
+   "journal": "Nature",
+   "year": 2021,
+   "days": 5,
+   "visits": 5,
+   "genre": 1,
+   "cited_by": 51371,
+   "type": "article"
+  },
+  {
+   "title": "Deep learning",
+   "authors": "LeCun et al.",
+   "journal": "Nature",
+   "year": 2015,
+   "days": 4,
+   "visits": 4,
+   "genre": 0,
+   "cited_by": 113416,
+   "type": "review"
+  },
+  {
+   "title": "A Programmable Dual-RNA–Guided DNA Endonuclease in Adaptive Bacterial Immunity",
+   "authors": "Jínek et al.",
+   "journal": "Science",
+   "year": 2012,
+   "days": 3,
+   "visits": 3,
+   "genre": 2,
+   "cited_by": 20161,
+   "type": "article"
+  },
+  {
+   "title": "Accelerating scientific discovery with Co-Scientist",
+   "authors": "Gottweis et al.",
+   "journal": "Nature",
+   "year": 2026,
+   "days": 3,
+   "visits": 3,
+   "genre": 0,
+   "cited_by": 1387,
+   "type": "article"
+  }
+ ],
+ "timeMachine": {
+  "oldest": {
+   "title": "Zur Elektrodynamik bewegter Körper",
+   "authors": "Einstein",
+   "journal": "Annalen der Physik",
+   "year": 1905,
+   "days": 1,
+   "visits": 1,
+   "genre": 4,
+   "cited_by": 6206,
+   "type": "article"
+  },
+  "span": 121,
+  "freshest": {
+   "title": "Accelerating scientific discovery with Co-Scientist",
+   "authors": "Gottweis et al.",
+   "journal": "Nature",
+   "year": 2026,
+   "days": 3,
+   "visits": 3,
+   "genre": 0,
+   "cited_by": 1387,
+   "type": "article",
+   "lagDays": 2
+  },
+  "thisYear": 4,
+  "years": [
+   {
+    "year": 1905,
+    "n": 1
+   },
+   {
+    "year": 1948,
+    "n": 1
+   },
+   {
+    "year": 1953,
+    "n": 2
+   },
+   {
+    "year": 1958,
+    "n": 1
+   },
+   {
+    "year": 1964,
+    "n": 1
+   },
+   {
+    "year": 1979,
+    "n": 1
+   },
+   {
+    "year": 1986,
+    "n": 1
+   },
+   {
+    "year": 1994,
+    "n": 1
+   },
+   {
+    "year": 1998,
+    "n": 1
+   },
+   {
+    "year": 2006,
+    "n": 1
+   },
+   {
+    "year": 2012,
+    "n": 1
+   },
+   {
+    "year": 2014,
+    "n": 1
+   },
+   {
+    "year": 2015,
+    "n": 2
+   },
+   {
+    "year": 2016,
+    "n": 2
+   },
+   {
+    "year": 2017,
+    "n": 2
+   },
+   {
+    "year": 2018,
+    "n": 1
+   },
+   {
+    "year": 2020,
+    "n": 1
+   },
+   {
+    "year": 2021,
+    "n": 3
+   },
+   {
+    "year": 2022,
+    "n": 3
+   },
+   {
+    "year": 2024,
+    "n": 1
+   },
+   {
+    "year": 2026,
+    "n": 4
+   }
+  ]
+ },
+ "classic": {
+  "title": "The PRISMA 2020 statement: an updated guideline for reporting systematic reviews",
+  "authors": "Page et al.",
+  "journal": "Bmj",
+  "year": 2021,
+  "days": 2,
+  "visits": 2,
+  "genre": 3,
+  "cited_by": 165584,
+  "type": "review"
+ },
+ "deepCuts": {
+  "count": 4,
+  "example": {
+   "title": "HIF1A Knockout by Biallelic and Selection-Free CRISPR Gene Editing in Human Primary Endothelial Cells with Ribonucleoprotein Complexes",
+   "authors": "Brandt et al.",
+   "journal": "Biomolecules",
+   "year": 2022,
+   "days": 1,
+   "visits": 1,
+   "genre": 2,
+   "cited_by": 3,
+   "type": "article"
+  },
+  "list": [
+   {
+    "title": "HIF1A Knockout by Biallelic and Selection-Free CRISPR Gene Editing in Human Primary Endothelial Cells with Ribonucleoprotein Complexes",
+    "authors": "Brandt et al.",
+    "journal": "Biomolecules",
+    "year": 2022,
+    "days": 1,
+    "visits": 1,
+    "genre": 2,
+    "cited_by": 3,
+    "type": "article"
+   },
+   {
+    "title": "Predicting residue‐specific qualities of individual protein models using residual neural networks and graph neural networks",
+    "authors": "Zhao et al.",
+    "journal": "Proteins Structure Function and Bioinformatics",
+    "year": 2022,
+    "days": 1,
+    "visits": 1,
+    "genre": 1,
+    "cited_by": 5,
+    "type": "article"
+   },
+   {
+    "title": "Predicting Self-Interacting Proteins Using a Recurrent Neural Network and Protein Evolutionary Information",
+    "authors": "An et al.",
+    "journal": "Evolutionary Bioinformatics",
+    "year": 2020,
+    "days": 1,
+    "visits": 1,
+    "genre": 0,
+    "cited_by": 5,
+    "type": "article"
+   },
+   {
+    "title": "Automated Protein Secondary Structure Assignment from Cα Positions Using Neural Networks",
+    "authors": "Saqib et al.",
+    "journal": "Biomolecules",
+    "year": 2022,
+    "days": 1,
+    "visits": 1,
+    "genre": 1,
+    "cited_by": 6,
+    "type": "article"
+   }
+  ]
+ },
+ "countries": [
+  {
+   "code": "US",
+   "numeric": "840",
+   "name": "United States",
+   "n": 16
+  },
+  {
+   "code": "GB",
+   "numeric": "826",
+   "name": "United Kingdom",
+   "n": 14
+  },
+  {
+   "code": "CA",
+   "numeric": "124",
+   "name": "Canada",
+   "n": 8
+  },
+  {
+   "code": "AU",
+   "numeric": "036",
+   "name": "Australia",
+   "n": 2
+  },
+  {
+   "code": "DK",
+   "numeric": "208",
+   "name": "Denmark",
+   "n": 2
+  },
+  {
+   "code": "SE",
+   "numeric": "752",
+   "name": "Sweden",
+   "n": 2
+  },
+  {
+   "code": "JP",
+   "numeric": "392",
+   "name": "Japan",
+   "n": 2
+  },
+  {
+   "code": "DE",
+   "numeric": "276",
+   "name": "Germany",
+   "n": 2
+  },
+  {
+   "code": "KR",
+   "numeric": "410",
+   "name": "South Korea",
+   "n": 1
+  },
+  {
+   "code": "FR",
+   "numeric": "250",
+   "name": "France",
+   "n": 1
+  },
+  {
+   "code": "LB",
+   "numeric": "422",
+   "name": "Lebanon",
+   "n": 1
+  },
+  {
+   "code": "NL",
+   "numeric": "528",
+   "name": "Netherlands",
+   "n": 1
+  },
+  {
+   "code": "AT",
+   "numeric": "040",
+   "name": "Austria",
+   "n": 1
+  },
+  {
+   "code": "IT",
+   "numeric": "380",
+   "name": "Italy",
+   "n": 1
+  },
+  {
+   "code": "VN",
+   "numeric": "704",
+   "name": "Vietnam",
+   "n": 1
+  },
+  {
+   "code": "CH",
+   "numeric": "756",
+   "name": "Switzerland",
+   "n": 1
+  },
+  {
+   "code": "PL",
+   "numeric": "616",
+   "name": "Poland",
+   "n": 1
+  },
+  {
+   "code": "CN",
+   "numeric": "156",
+   "name": "China",
+   "n": 1
+  }
+ ],
+ "dots": [
+  {
+   "lat": 37.386,
+   "lon": -122.084,
+   "n": 5,
+   "genre": 0
+  },
+  {
+   "lat": 43.706,
+   "lon": -79.399,
+   "n": 4,
+   "genre": 0
+  },
+  {
+   "lat": 37.454,
+   "lon": -122.182,
+   "n": 1,
+   "genre": 0
+  },
+  {
+   "lat": 43.451,
+   "lon": -80.499,
+   "n": 1,
+   "genre": 0
+  },
+  {
+   "lat": 40.714,
+   "lon": -74.006,
+   "n": 1,
+   "genre": 0
+  },
+  {
+   "lat": 45.509,
+   "lon": -73.588,
+   "n": 3,
+   "genre": 0
+  },
+  {
+   "lat": 34.052,
+   "lon": -118.244,
+   "n": 1,
+   "genre": 0
+  },
+  {
+   "lat": 37.566,
+   "lon": 126.978,
+   "n": 1,
+   "genre": 1
+  },
+  {
+   "lat": 51.509,
+   "lon": -0.126,
+   "n": 7,
+   "genre": 1
+  },
+  {
+   "lat": 37.775,
+   "lon": -122.419,
+   "n": 1,
+   "genre": 0
+  },
+  {
+   "lat": -28.0,
+   "lon": 153.431,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 42.358,
+   "lon": -71.06,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 43.706,
+   "lon": -79.399,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 42.375,
+   "lon": -71.106,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 39.29,
+   "lon": -76.612,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 45.411,
+   "lon": -75.698,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 48.853,
+   "lon": 2.349,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 45.523,
+   "lon": -122.676,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 29.424,
+   "lon": -98.494,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 55.396,
+   "lon": 10.388,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 44.23,
+   "lon": -76.481,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 48.853,
+   "lon": 2.349,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 45.411,
+   "lon": -75.698,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 55.396,
+   "lon": 10.388,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 51.455,
+   "lon": -2.597,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 39.165,
+   "lon": -86.526,
+   "n": 2,
+   "genre": 3
+  },
+  {
+   "lat": 55.698,
+   "lon": 12.557,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 45.411,
+   "lon": -75.698,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 52.374,
+   "lon": 4.89,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 48.853,
+   "lon": 2.349,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 45.411,
+   "lon": -75.698,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 51.509,
+   "lon": -0.126,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 43.706,
+   "lon": -79.399,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": -28.071,
+   "lon": 153.393,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 43.706,
+   "lon": -79.399,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 51.509,
+   "lon": -0.126,
+   "n": 2,
+   "genre": 3
+  },
+  {
+   "lat": 53.958,
+   "lon": -1.083,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": -37.814,
+   "lon": 144.963,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 39.165,
+   "lon": -86.526,
+   "n": 2,
+   "genre": 3
+  },
+  {
+   "lat": 51.752,
+   "lon": -1.256,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 52.374,
+   "lon": 4.89,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 39.739,
+   "lon": -104.985,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 43.25,
+   "lon": -79.85,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 33.893,
+   "lon": 35.502,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 48.208,
+   "lon": 16.372,
+   "n": 1,
+   "genre": 2
+  },
+  {
+   "lat": 39.003,
+   "lon": -77.071,
+   "n": 2,
+   "genre": 2
+  },
+  {
+   "lat": 37.872,
+   "lon": -122.273,
+   "n": 2,
+   "genre": 2
+  },
+  {
+   "lat": 48.208,
+   "lon": 16.372,
+   "n": 1,
+   "genre": 2
+  },
+  {
+   "lat": 63.828,
+   "lon": 20.26,
+   "n": 2,
+   "genre": 2
+  },
+  {
+   "lat": 63.828,
+   "lon": 20.26,
+   "n": 2,
+   "genre": 2
+  },
+  {
+   "lat": 37.872,
+   "lon": -122.273,
+   "n": 2,
+   "genre": 2
+  },
+  {
+   "lat": 51.509,
+   "lon": -0.126,
+   "n": 1,
+   "genre": 4
+  },
+  {
+   "lat": 32.716,
+   "lon": -117.165,
+   "n": 1,
+   "genre": 0
+  },
+  {
+   "lat": 40.441,
+   "lon": -79.996,
+   "n": 1,
+   "genre": 0
+  },
+  {
+   "lat": 40.681,
+   "lon": -74.645,
+   "n": 2,
+   "genre": 0
+  },
+  {
+   "lat": 49.25,
+   "lon": -123.119,
+   "n": 1,
+   "genre": 0
+  },
+  {
+   "lat": 51.752,
+   "lon": -1.256,
+   "n": 1,
+   "genre": 0
+  },
+  {
+   "lat": 43.706,
+   "lon": -79.399,
+   "n": 1,
+   "genre": 0
+  },
+  {
+   "lat": 35.69,
+   "lon": 139.692,
+   "n": 1,
+   "genre": 0
+  },
+  {
+   "lat": 43.779,
+   "lon": 11.246,
+   "n": 1,
+   "genre": 0
+  },
+  {
+   "lat": 47.674,
+   "lon": -122.122,
+   "n": 1,
+   "genre": 0
+  },
+  {
+   "lat": 41.85,
+   "lon": -87.65,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": -35.283,
+   "lon": 149.128,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 44.643,
+   "lon": -63.577,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 52.2,
+   "lon": 0.117,
+   "n": 2,
+   "genre": 3
+  },
+  {
+   "lat": 51.509,
+   "lon": -0.126,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 34.108,
+   "lon": -117.29,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 21.024,
+   "lon": 105.841,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 52.524,
+   "lon": 13.411,
+   "n": 1,
+   "genre": 3
+  },
+  {
+   "lat": 29.763,
+   "lon": -95.363,
+   "n": 1,
+   "genre": 0
+  },
+  {
+   "lat": 47.366,
+   "lon": 8.525,
+   "n": 1,
+   "genre": 0
+  },
+  {
+   "lat": 37.424,
+   "lon": -122.166,
+   "n": 1,
+   "genre": 0
+  },
+  {
+   "lat": 51.509,
+   "lon": -0.126,
+   "n": 1,
+   "genre": 0
+  },
+  {
+   "lat": 37.424,
+   "lon": -122.166,
+   "n": 2,
+   "genre": 0
+  },
+  {
+   "lat": 40.349,
+   "lon": -74.659,
+   "n": 1,
+   "genre": 1
+  },
+  {
+   "lat": 25.721,
+   "lon": -80.268,
+   "n": 1,
+   "genre": 1
+  },
+  {
+   "lat": 52.23,
+   "lon": 21.012,
+   "n": 1,
+   "genre": 1
+  },
+  {
+   "lat": 52.371,
+   "lon": 9.733,
+   "n": 1,
+   "genre": 2
+  },
+  {
+   "lat": 52.266,
+   "lon": 10.527,
+   "n": 1,
+   "genre": 2
+  },
+  {
+   "lat": 35.021,
+   "lon": 135.754,
+   "n": 1,
+   "genre": 2
+  },
+  {
+   "lat": 35.69,
+   "lon": 139.692,
+   "n": 1,
+   "genre": 2
+  },
+  {
+   "lat": 34.204,
+   "lon": 117.284,
+   "n": 1,
+   "genre": 0
+  },
+  {
+   "lat": 51.509,
+   "lon": -0.126,
+   "n": 1,
+   "genre": 4
+  },
+  {
+   "lat": 51.509,
+   "lon": -0.126,
+   "n": 1,
+   "genre": 4
+  },
+  {
+   "lat": 55.952,
+   "lon": -3.196,
+   "n": 1,
+   "genre": 4
+  },
+  {
+   "lat": 56.157,
+   "lon": 10.211,
+   "n": 1,
+   "genre": 2
+  },
+  {
+   "lat": 56.157,
+   "lon": 10.211,
+   "n": 1,
+   "genre": 2
+  },
+  {
+   "lat": 56.157,
+   "lon": 10.211,
+   "n": 1,
+   "genre": 2
+  }
+ ],
+ "persona": {
+  "name": "The Time Traveller",
+  "line": "You keep going back to the foundations."
+ },
+ "source": "Reading list",
+ "generated": "2026-12-10T09:20:20"
+}

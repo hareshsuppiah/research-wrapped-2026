@@ -1,0 +1,27 @@
+# Demo: a made-up reader of famous public papers, so you can see the video
+# without any history of your own.
+#   uv run python pipeline/run.py --config examples/demo.toml
+year = 2026
+
+[you]
+names = []
+
+[sources]
+browsers = []                              # don't read any browser
+doi_files = ["examples/demo-reading.csv"]  # doi,date,title: one row per reading day
+downloads = false
+
+[privacy]
+exclude_hosts = []
+hide_institutions = []
+
+[genres]
+"Deep Learning" = 'deep learning|neural|reinforcement|convolution|attention|back-propagat|gradient|image recognition|artificial intelligence|\bai\b|language model|machine learning'
+"Protein Structure" = 'protein|structure prediction|alphafold|biomolecul'
+"Gene Editing" = 'crispr|genome engineering|gene edit|endonuclease|pluripotent|stem cell'
+"Statistics & Methods" = 'statist|meta-analys|systematic review|survival|incomplete observation|decision|phylogen'
+"Physics & Information" = 'physic|electrodynamic|gauge|symmetr|relativity|boson|communication|information theory|nucleic'
+
+[paths]
+data_dir = "data/demo"
+out = "video/src/data/sample.json"

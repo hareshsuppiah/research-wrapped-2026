@@ -1,0 +1,20 @@
+[project]
+name = "research-wrapped"
+version = "0.1.0"
+description = "Turn a year of reading research papers into a Wrapped-style video, using your browser history and OpenAlex"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Haresh Suppiah" }]
+requires-python = ">=3.12"
+dependencies = [
+    "pycountry>=26.2.16",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["pipeline"]
+testpaths = ["tests"]

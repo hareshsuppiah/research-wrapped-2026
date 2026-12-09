@@ -1,0 +1,75 @@
+import React from 'react';
+import {useCurrentFrame, useVideoConfig} from 'remotion';
+import {Contours} from '../Contours';
+import {data} from '../data';
+import {C, body, cond, wide} from '../theme';
+import {Rise, Story, pop} from '../ui';
+
+/** Cover-art style tile standing in for a paper. */
+export const Cover: React.FC<{journal: string; year: number; size: number; tag?: string}> = ({journal, year, size, tag}) => (
+	<div
+		style={{
+			width: size,
+			height: size,
+			borderRadius: size * 0.04,
+			background:
+				'radial-gradient(circle at 50% 42%, #F7C65A 0%, #F58A7E 26%, #A797FF 52%, #6FA8FF 78%, #24307A 100%)',
+			position: 'relative',
+			overflow: 'hidden',
+			boxShadow: '0 40px 90px rgba(0,0,0,0.55)',
+		}}
+	>
+		{tag ? (
+			<div style={{position: 'absolute', top: size * 0.06, right: size * 0.07, ...cond(size * 0.12), color: C.bg}}>{tag}</div>
+		) : null}
+		<div
+			style={{
+				position: 'absolute',
+				left: size * 0.07,
+				right: size * 0.07,
+				bottom: size * 0.07,
+				...wide(size * 0.085, 800),
+				color: C.text,
+				textShadow: '0 2px 18px rgba(0,0,0,0.25)',
+			}}
+		>
+			{journal}
+			<div style={{...body(size * 0.05, 600), marginTop: size * 0.015, opacity: 0.9}}>{year}</div>
+		</div>
+	</div>
+);
+
+export const TopPaper: React.FC = () => {
+	const frame = useCurrentFrame();
+	const {fps} = useVideoConfig();
+	const p = data.topPaper;
+	const s = pop(frame, fps, 6, 13);
+	return (
+		<Story>
+			<Contours mode="top" palette="aurora" seed={8} zoom={0.9} />
+			<div style={{position: 'absolute', left: 0, right: 0, top: 250, display: 'flex', justifyContent: 'center'}}>
+				<div style={{scale: s, rotate: `${(1 - s) * -10}deg`}}>
+					<Cover journal={p.journal ?? ''} year={p.year} size={600} tag="Nº1" />
+				</div>
+			</div>
+			<div style={{position: 'absolute', left: 100, right: 100, top: 950, textAlign: 'center'}}>
+				<Rise delay={16}>
+					<div style={{...wide(44, 800), color: C.mint, marginBottom: 26}}>Your top paper</div>
+				</Rise>
+				<Rise delay={22}>
+					<div style={{...wide(46, 800), lineHeight: 1.12, color: C.text}}>{p.title}</div>
+				</Rise>
+				<Rise delay={28}>
+					<div style={{...body(30, 500), color: C.dim, marginTop: 18}}>
+						{p.authors} · {p.journal} · {p.year}
+					</div>
+				</Rise>
+				<Rise delay={42} style={{marginTop: 48}}>
+					<div style={{...wide(40, 800), color: C.mint}}>
+						You came back to it on {p.days} different days.
+					</div>
+				</Rise>
+			</div>
+		</Story>
+	);
+};
