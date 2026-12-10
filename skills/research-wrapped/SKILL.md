@@ -42,7 +42,7 @@ Ask for **their surname** as it appears on their papers (several are fine, separ
 
 **On Windows only:** they must quit Chrome completely, including any icon near the clock, before each run. Windows won't let anything read a browser's history while the browser is open.
 
-Run the installer. It puts everything in one folder, `Research Wrapped`, in the user's home folder. It doesn't need an administrator password and doesn't touch anything else. The first run downloads about 1.5 GB and takes 10 to 20 minutes. Run it in the background or with your longest timeout, and check its output until it finishes. Later runs take a few minutes.
+Run the installer. It puts everything in one folder, `Research Wrapped`, in the user's home folder. It doesn't need an administrator password and doesn't touch anything else. The first run downloads about 1.5 GB and takes up to 20 minutes, often less. Run it in the background or with your longest timeout, and check its output until it finishes. Later runs take a few minutes.
 
 `RW_YES=1` skips the installer's questions, `RW_NAMES` answers the surname question, and `RW_ARGS` passes options to the program. Replace `Surname` with what the user told you.
 
@@ -60,17 +60,17 @@ $env:RW_YES='1'; $env:RW_NAMES='Surname'; $env:RW_ARGS='--no-video'; irm https:/
 
 If your shell on Windows is bash rather than PowerShell, put the PowerShell line in a file and run it with `powershell -ExecutionPolicy ByPass -File <file>`.
 
-On a Mac, the computer may ask whether your app can open files in Downloads. Tell the user to allow it: that's where the Google export is.
+On a Mac, if the computer asks whether your app can open files in Downloads, tell the user to allow it: that's where the Google export is. Don't wait for this question: it often doesn't appear.
 
 If the ZIP isn't in Downloads yet, the run ends with "Research Wrapped needs Google's copy of your Chrome history" and the installer says it stopped. That's expected: everything is installed. When the ZIP is in Downloads, run the same command again without `RW_NAMES` (the surname is saved in `config.toml` the first time).
 
-When a run gets past that point, report to the user: how many papers it found, the line that starts `your history covers` (it should start early in the year), and anything it says it skipped. If a search limit message appears (pages left for another day), tell them those pages will be looked up on a later run. It doesn't stop the video.
+When a run gets past that point, report to the user: how many papers it found, the line that starts `your history covers` (it should start early in the year), and anything it says it skipped. If a search limit message appears (pages left for another day), tell them how many pages were left out. They're looked up on a later run, after the daily limit resets. It doesn't stop the video. To avoid the wait, they can get a free key at [openalex.org](https://openalex.org) and set it as the environment variable `OPENALEX_API_KEY`.
 
-If they keep the ZIP somewhere other than Downloads or the Desktop, set the line `takeout_files = []` in `config.toml` (in the `Research Wrapped` folder) to its full path, with forward slashes even on Windows, for example `takeout_files = ["~/Documents/takeout-20261210T103656Z-1-001.zip"]`.
+If they keep the ZIP somewhere other than Downloads or the Desktop, edit `config.toml` in the `Research Wrapped` folder the installer made. Set the line `takeout_files = []` to the ZIP's full path, with forward slashes even on Windows, for example `takeout_files = ["~/Documents/takeout-20261210T103656Z-1-001.zip"]`.
 
 ## 4. Let the user choose which papers are named
 
-The output ends with a numbered list of the papers the video names, each with an ID in brackets, like `[W123]`. Show the user this list. Ask whether any should stay off the cards, for example confidential work or a colleague's paper they'd rather not name. Hidden papers still count in the totals.
+The step 3 run ends with a numbered list of the papers the video names, each with an ID in brackets, like `[W123]`. You don't need to run anything to get it. Show the user this list. Ask whether any should stay off the cards, for example confidential work or a colleague's paper they'd rather not name. Hidden papers still count in the totals.
 
 For each paper they pick, add its ID to the `hide = []` line under `[privacy]` in `config.toml`, for example `hide = ["W123", "W456"]`. Then run the step 3 command again (without `RW_NAMES`) to check the new list.
 
@@ -78,7 +78,7 @@ Peer review and journal submission sites are always left out, so manuscripts und
 
 ## 5. Make the video
 
-Run the step 3 command with `RW_ARGS="--open"` (Windows: `$env:RW_ARGS='--open'`). On Windows, remind the user to quit Chrome first. The first video also downloads the video tools, which takes a few minutes more.
+Run the step 3 command again, without `RW_NAMES`, and with `RW_ARGS="--open"` in place of `RW_ARGS="--no-video"` (Windows: `$env:RW_ARGS='--open'`). `--open` opens the video when it's ready. On Windows, remind the user to quit Chrome first. If the video tools aren't installed yet, this run downloads them first, which adds a few minutes.
 
 The video opens when it's ready. It's saved as `out/research-wrapped.mp4` in the `Research Wrapped` folder. Tell the user:
 
