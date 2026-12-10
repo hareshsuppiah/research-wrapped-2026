@@ -39,6 +39,12 @@ proxy_suffixes = []         # e.g. ["ezproxy.example.edu"]
 # named or featured. Useful for your own institution, so colleagues' work
 # does not take over the video.
 hide_institutions = []      # e.g. ["https://openalex.org/I123456789"]
+# Topics to keep off the cards: papers whose title, journal, keywords or OpenAlex
+# topics match one of these patterns (regex, any case) count in the totals but
+# are never named. Useful for confidential or sensitive projects.
+hide_topics = []            # e.g. ['drug trial|phase 3', 'merger']
+# Specific papers to count but never name, as DOIs or OpenAlex IDs.
+hide = []                   # e.g. ["10.1038/nature14539"]
 # DOIs or OpenAlex IDs to drop entirely, after you check data/review.csv.
 exclude = []
 

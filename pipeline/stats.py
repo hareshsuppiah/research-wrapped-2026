@@ -125,12 +125,19 @@ def main(cfg: config.Config | None = None) -> tuple[dict, list[str]]:
         p["first_read"] = p["events"][0]["time"][:10]
     papers.sort(key=lambda p: p["first_read"])
 
-    # Papers from [privacy] hide_institutions count toward totals but are never named.
-    # Affiliations are often missing, so also catch any author seen with that affiliation elsewhere.
+    # Hidden papers count toward totals but are never named: papers from [privacy] hide_institutions,
+    # papers listed in hide, and papers whose title, journal, keywords or topics match hide_topics.
+    # Affiliations are often missing, so also catch any author seen with a hidden affiliation elsewhere.
     hidden = set(cfg.hide_institutions)
     hidden_authors = {a["id"] for q in raw["papers"] for a in q["authors"] if a["id"] and hidden & set(a["institutions"])}
+    hide_ids = set(cfg.hide)
+    hide_rx = re.compile("|".join(f"(?:{t})" for t in cfg.hide_topics), re.I) if cfg.hide_topics else None
     for p in papers:
-        p["hidden"] = any(hidden & set(a["institutions"]) or a["id"] in hidden_authors for a in p["authors"])
+        by_inst = any(hidden & set(a["institutions"]) or a["id"] in hidden_authors for a in p["authors"])
+        ids = {(p["doi"] or "").lower(), p["openalex"].lower(), p["openalex"].rsplit("/", 1)[-1].lower()}
+        text = " ".join([p.get("title") or "", p.get("journal") or "", p.get("topic") or "",
+                         *(p.get("topics") or []), *(p.get("keywords") or [])])
+        p["hidden"] = by_inst or bool(hide_ids & ids) or bool(hide_rx and hide_rx.search(text))
         p["cites"] = max(p["cited_by"] or 0, p.get("cited_by_crossref") or 0)
     # Cards name papers, so only papers with a title can be featured
     featured = [p for p in papers if not p["hidden"] and (p["title"] or "").strip()]

@@ -179,7 +179,7 @@ This step turns `papers.json` into `video/src/data/wrapped.json`. Every number h
 | Hidden gems | Journal articles and reviews at least two years old with fewer than 10 citations. Conference abstracts and new papers are left out, because they haven't had time to be cited. |
 | Personality | One of five (Deep Diver, Time Traveller, Cross-Pollinator, Early Adopter or Curator), chosen by simple thresholds in `main()` |
 
-Papers from `hide_institutions` count in the totals but never appear by name, so every card that names a paper or author picks from the rest. A card with nothing to show (no hidden gems, say) is left out of the video, and the wording adapts to small numbers.
+Papers from `hide_institutions`, `hide` and `hide_topics` count in the totals but never appear by name, so every card that names a paper or author picks from the rest. A card with nothing to show (no hidden gems, say) is left out of the video, and the wording adapts to small numbers.
 
 Before writing anything, `pipeline/checks.py` checks the numbers against each other: the genre counts add up to the paper total, nothing hidden is named on a card, the oldest paper really is the oldest, no paper was opened before it came out, and so on. Any problem is printed.
 
@@ -208,6 +208,8 @@ Everything personal lives in `config.toml`, which `wrapped.py` creates on its fi
 | `[sources] takeout_files` | Google Takeout exports, to go back further than local history |
 | `[sources] doi_files` | CSV files with `doi` and `date` columns. A Zotero CSV export works. |
 | `[privacy] hide_institutions` | OpenAlex institution IDs whose papers count in the totals but are never named, for example your own university's, so colleagues' work doesn't fill the video |
+| `[privacy] hide_topics` | Patterns for topics to keep off the cards, for example `'drug trial\|phase 3'` for a confidential project. Matching papers count in the totals but are never named. |
+| `[privacy] hide` | Specific papers (DOIs or OpenAlex IDs) to count but never name |
 | `[privacy] exclude` | DOIs or OpenAlex IDs to drop |
 | `[genres]` | Your own reading genres as `name = "regex"` |
 

@@ -38,6 +38,8 @@ class Config:
     exclude_hosts: list[str] = field(default_factory=list)
     proxy_suffixes: list[str] = field(default_factory=list)
     hide_institutions: list[str] = field(default_factory=list)
+    hide: list[str] = field(default_factory=list)          # DOIs or OpenAlex IDs: counted, never named
+    hide_topics: list[str] = field(default_factory=list)   # regexes on title, journal, keywords, topics
     exclude: list[str] = field(default_factory=list)
     genres: dict[str, str] = field(default_factory=dict)
     data_dir: Path = ROOT / "data"
@@ -110,6 +112,8 @@ def load(path: str | Path | None = None) -> Config:
         exclude_hosts=list(priv.get("exclude_hosts", [])),
         proxy_suffixes=[s.lower().lstrip(".") for s in priv.get("proxy_suffixes", [])],
         hide_institutions=list(priv.get("hide_institutions", [])),
+        hide=[h.strip().lower().removeprefix("https://doi.org/") for h in priv.get("hide", [])],
+        hide_topics=list(priv.get("hide_topics", [])),
         exclude=[e.strip().lower() for e in priv.get("exclude", [])],
         genres=dict(raw.get("genres", {})),
         data_dir=_path(paths.get("data_dir", "data")),
