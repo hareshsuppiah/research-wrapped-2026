@@ -277,6 +277,8 @@ The video comes with its own soundtrack, an upbeat 120 BPM synth track. Before e
 
 To use your own track instead, save it in the `video/public` folder as `music.mp3` (or `music.m4a` or `music.wav`) and paste the install line again. Only use music you have the rights to. A 120 BPM track keeps the cards on the beat. Git ignores the file, so it stays on your computer.
 
+The music plays about 4 dB quieter than the track itself, so the video doesn't blare when someone turns the sound on. To change that, edit `LEVEL` in `video/src/ResearchWrapped.tsx` (1 plays the track as it is).
+
 To use a song from Instagram's or TikTok's own library, add it in the app as usual and turn the video's original sound down to zero.
 
 ## Does it work for my field?

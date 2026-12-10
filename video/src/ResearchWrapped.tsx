@@ -77,19 +77,22 @@ const Progress: React.FC = () => {
  * The music: your own track if you saved one as public/music.mp3 (or .m4a, .wav), otherwise the
  * built-in one that scripts/make-music.mjs writes before each render. It fades out over the last
  * two seconds. A soft swish marks each card change, peaking on the beat as the new card lands.
+ * LEVEL sets how loud it all is: 0.6 (about 4 dB down) puts a typical track at about -19 LUFS,
+ * so the video doesn't blare when someone turns the sound on in their feed.
  */
+const LEVEL = 0.6;
 const Soundtrack: React.FC = () => {
 	const {durationInFrames} = useVideoConfig();
 	const files = getStaticFiles().map((f) => f.name);
 	const music = files.find((n) => /^music\.(mp3|m4a|aac|wav|ogg)$/i.test(n)) ?? files.find((n) => n === 'built-in-music.wav');
-	const volume = (f: number) => interpolate(f, [0, 3, durationInFrames - 60, durationInFrames], [0, 1, 1, 0], clamp);
+	const volume = (f: number) => interpolate(f, [0, 3, durationInFrames - 60, durationInFrames], [0, LEVEL, LEVEL, 0], clamp);
 	return (
 		<>
 			{music ? <Html5Audio src={staticFile(music)} volume={volume} loop /> : null}
 			{files.includes('whoosh.wav')
 				? starts.slice(1).map((from) => (
 						<Sequence key={from} from={from} durationInFrames={24} layout="none">
-							<Html5Audio src={staticFile('whoosh.wav')} volume={0.3} />
+							<Html5Audio src={staticFile('whoosh.wav')} volume={0.3 * LEVEL} />
 						</Sequence>
 					))
 				: null}
