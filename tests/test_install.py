@@ -3,6 +3,7 @@
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -10,7 +11,8 @@ import pytest
 INSTALLER = Path(__file__).resolve().parent.parent / "install.sh"
 
 
-@pytest.mark.skipif(not shutil.which("sh") or not shutil.which("tar"), reason="requires the Mac/Linux installer")
+@pytest.mark.skipif(sys.platform == "win32" or not shutil.which("sh") or not shutil.which("tar"),
+                    reason="install.sh is the Mac and Linux installer")
 def test_local_install_preserves_bundled_sample_and_skips_private_data(tmp_path):
     source = tmp_path / "local checkout"
     target = tmp_path / "install"

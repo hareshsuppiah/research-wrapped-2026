@@ -93,7 +93,7 @@ def generate(home: Path, seed: int) -> None:
 
     own_dates = sessions.pop(OWN)
     expected = {
-        "researcher": "Fictional coastal ecology researcher Tamsin Apostolaki",
+        "researcher": "Fictional coastal ecologist",
         "surname": "Apostolaki",
         "timezone": ZONE.key,
         "seed": seed,

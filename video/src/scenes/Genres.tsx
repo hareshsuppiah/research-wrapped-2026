@@ -1,7 +1,7 @@
 import React from 'react';
 import {useCurrentFrame} from 'remotion';
 import {Contours} from '../Contours';
-import {data} from '../data';
+import {data, plural} from '../data';
 import {C, body, wide} from '../theme';
 import {Rise, Story, prog} from '../ui';
 
@@ -53,7 +53,7 @@ export const Genres: React.FC = () => {
 								<div style={{...wide(56, 800), lineHeight: 1.0, color: on ? C.text : accent}}>{g.name}</div>
 								{on ? (
 									<div style={{...body(26, 500), color: C.dim, marginTop: 10}}>
-										{Math.round(g.share * 100)}% of your reading · {g.count} papers
+										{Math.round(g.share * 100)}% of your reading · {plural(g.count, 'paper')}
 									</div>
 								) : null}
 							</div>

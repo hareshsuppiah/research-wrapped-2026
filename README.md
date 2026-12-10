@@ -314,6 +314,16 @@ uv run python validation/synth.py            # checks only
 uv run python validation/synth.py --render   # also renders every card for each reader into out/validation/
 ```
 
+**A full run for someone else.** `validation/replicate.py` writes a Google Takeout ZIP for a made-up coastal ecologist in Honolulu. It holds 71 real papers read across the year, plus their own paper, peer review links, a DOI link that redirects to the publisher and then the PDF, and a paper with more than 50 authors. The test runs the real installer in an empty folder with that ZIP in a separate Downloads folder, makes the video and compares the results with the known answers. All 14 checks pass.
+
+```bash
+run=$(mktemp -d)
+uv run python validation/replicate.py "$run/home"
+HOME="$run/home" TZ=Pacific/Honolulu RW_SOURCE="$PWD" RW_DIR="$run/install" RW_YES=1 \
+  RW_NAMES=Apostolaki RW_ARGS=--no-review sh install.sh   # about 5 minutes on a fast connection
+uv run python validation/check_replication.py "$run/home" "$run/install"
+```
+
 ## Privacy
 
 **In Terminal or PowerShell,** the lookups send paper identifiers (DOIs, PubMed IDs and PIIs) and tab titles from paper pages to OpenAlex and Crossref. Both services also receive your email address if you set `OPENALEX_MAILTO`. Your history file, the names in your settings and the files in `data/` stay on your computer.

@@ -1,7 +1,7 @@
 import React from 'react';
 import {interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
 import {Contours} from '../Contours';
-import {data} from '../data';
+import {data, plural} from '../data';
 import {C, body, cond, wide} from '../theme';
 import {Rise, Story, clamp, pop, prog} from '../ui';
 
@@ -110,7 +110,7 @@ export const Authors: React.FC = () => {
 						>
 							<div style={{...body(34, 500), width: 30}}>{i + 2}</div>
 							<div style={{...wide(40, 800), flex: 1}}><bdi>{a.name}</bdi></div>
-							<div style={{...body(28, 600), opacity: interpolate(frame, [70, 90], [0, 1], clamp)}}>{a.papers} papers</div>
+							<div style={{...body(28, 600), opacity: interpolate(frame, [70, 90], [0, 1], clamp)}}>{plural(a.papers, 'paper')}</div>
 						</div>
 					);
 				})}
