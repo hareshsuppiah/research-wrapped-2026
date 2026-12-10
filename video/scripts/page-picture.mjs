@@ -39,6 +39,9 @@ function launch(exe) {
 			'--hide-scrollbars',
 			'--mute-audio',
 			'--lang=en-US',
+			// Linux machines often can't start Chrome's sandbox (Remotion turns it off everywhere).
+			// Mac and Windows keep it, since these are publishers' pages.
+			...(process.platform === 'linux' ? ['--no-sandbox', '--disable-dev-shm-usage'] : []),
 			'about:blank',
 		],
 		{stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe']},
@@ -264,7 +267,12 @@ async function main() {
 	const [target, out, title] = process.argv.slice(2);
 	if (target) {
 		const url = /^(https?|data|file):/.test(target) ? target : doiLink(target);
-		const result = await takePicture(await browser(), url, title || '', out || 'page.png');
+		let result;
+		try {
+			result = await takePicture(await browser(), url, title || '', out || 'page.png');
+		} catch (e) {
+			result = {ok: false, reason: e.message};
+		}
 		console.log(JSON.stringify(result));
 		process.exit(result.ok ? 0 : 1);
 	}
