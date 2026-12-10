@@ -184,7 +184,7 @@ def main(cfg: config.Config | None = None) -> tuple[dict, list[str]]:
         return t.title() if t.isupper() or t.islower() else t
 
     def card(p: dict) -> dict:
-        return {"title": nice_title(p["title"]), "authors": short_authors(p),
+        return {"id": p["openalex"].rsplit("/", 1)[-1], "title": nice_title(p["title"]), "authors": short_authors(p),
                 "journal": nice_title(p["journal"]) or None, "year": p["year"],
                 "days": p["days"], "visits": p["visits"], "genre": p["genre"], "cited_by": p["cites"],
                 "type": p["type"]}

@@ -1,5 +1,6 @@
 # Runs on every push: the tests and the nine simulated readers on Windows, macOS and Linux,
 # then a still frame of the demo video on each, so a break on any of them shows up here.
+# The installer job runs install.sh or install.ps1 into an empty folder, twice (install, then update).
 name: tests
 
 on:
@@ -41,3 +42,35 @@ jobs:
         with:
           name: still-${{ matrix.os }}
           path: out/still.png
+
+  installer:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      RW_DIR: ${{ runner.temp }}/Research Wrapped
+      RW_SOURCE: ${{ github.workspace }}
+      RW_YES: "1"
+      RW_ARGS: --config examples/demo.toml --no-video
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install and run (Mac, Linux)
+        if: runner.os != 'Windows'
+        run: sh install.sh && sh install.sh
+      - name: Install and run (Windows, pasted the way the README says)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          Get-Content install.ps1 -Raw | Invoke-Expression
+          Get-Content install.ps1 -Raw | Invoke-Expression
+      - name: Everything stayed in the folder
+        shell: bash
+        run: |
+          ls -a "$RW_DIR/.tools"
+          node="$RW_DIR/.tools/node/bin/node"; [ -x "$node" ] || node="$RW_DIR/.tools/node/node.exe"
+          "$node" --version
+          test -f "$RW_DIR/data/demo/review.csv"
+          test ! -d "$RW_DIR/video/video"  # an update merges into the folder, not inside it
+

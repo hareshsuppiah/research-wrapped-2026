@@ -50,3 +50,64 @@ def test_settings_typed_in_textedit(tmp_path):
 
 def test_curly_and_straight_apostrophes_match():
     assert resolve.fold("O’Brien") == resolve.fold("O'Brien")
+
+
+OUT = {
+    "top5": [{"id": "W1", "title": "First paper", "journal": "Sleep", "year": 2020},
+             {"id": "W2", "title": "Second paper", "journal": None, "year": 2021}],
+    "timeMachine": {"oldest": {"id": "W3", "title": "Old paper", "year": 1990},
+                    "freshest": {"id": "W1", "title": "First paper", "year": 2020}},
+    "classic": {"id": "W4", "title": "Cited paper", "year": 2001},
+}
+
+
+def test_named_papers_in_card_order_without_repeats():
+    assert [p["id"] for p in wrapped.named_papers(OUT)] == ["W1", "W2", "W3", "W4"]
+
+
+def test_hide_added_to_existing_line(tmp_path):
+    f = tmp_path / "config.toml"
+    f.write_text(Path(ROOT / "config.example.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    assert wrapped.add_hidden(f, [OUT["top5"][1], OUT["classic"]])
+    assert config.load(f).hide == ["w2", "w4"]
+    assert wrapped.add_hidden(f, [OUT["top5"][0], OUT["top5"][1]])  # W2 isn't added twice
+    assert config.load(f).hide == ["w2", "w4", "w1"]
+    assert "Kept off the cards" in f.read_text(encoding="utf-8")
+
+
+def test_hide_added_when_settings_have_no_hide_line(tmp_path):
+    f = tmp_path / "config.toml"
+    f.write_text("year = 2026\n[privacy]\nhide_topics = ['x']\n[genres]\n", encoding="utf-8")
+    assert wrapped.add_hidden(f, [OUT["classic"]])
+    assert config.load(f).hide == ["w4"] and config.load(f).hide_topics == ["x"]
+    g = tmp_path / "bare.toml"
+    g.write_text("year = 2026\n", encoding="utf-8")
+    assert wrapped.add_hidden(g, [OUT["classic"]]) and config.load(g).hide == ["w4"]
+
+
+def test_hide_spread_over_lines_is_left_to_the_user(tmp_path):
+    f = tmp_path / "config.toml"
+    text = 'year = 2026\n[privacy]\nhide = [\n  "W9",\n]\n'
+    f.write_text(text, encoding="utf-8")
+    assert not wrapped.add_hidden(f, [OUT["classic"]])
+    assert f.read_text(encoding="utf-8") == text
+
+
+def test_review_hides_then_carries_on(tmp_path, monkeypatch):
+    f = tmp_path / "config.toml"
+    f.write_text(Path(ROOT / "config.example.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    answers = iter(["2", ""])
+    monkeypatch.setattr("builtins.input", lambda _="": next(answers))
+    after = {**OUT, "top5": [OUT["top5"][0]]}
+    monkeypatch.setattr(wrapped.stats, "main", lambda cfg: (after, []))
+    cfg = wrapped.review(config.load(f), OUT)
+    assert cfg.hide == ["w2"]
+
+
+def test_review_ignores_numbers_not_on_the_list(tmp_path, monkeypatch):
+    f = tmp_path / "config.toml"
+    f.write_text(Path(ROOT / "config.example.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    answers = iter(["9", "", ""])
+    monkeypatch.setattr("builtins.input", lambda _="": next(answers))
+    cfg = wrapped.review(config.load(f), OUT)
+    assert cfg.hide == []

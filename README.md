@@ -10,84 +10,95 @@ I've tested it on papers from all 26 OpenAlex fields, from Arts and Humanities t
 
 ## Make yours
 
-You don't need coding skills. You'll copy and paste a few commands, and I give you each one below. The first run takes about 20 minutes, mostly waiting for downloads.
+You don't need coding skills or a GitHub account. You paste one line into Terminal (Mac) or PowerShell (Windows), and it does the rest. The first run takes 10 to 20 minutes, mostly downloads.
 
 **If you want the whole year, start with [Going back further than three months](#going-back-further-than-three-months).** Your browser keeps only about three months of history, so a run in December covers roughly September onwards. Google may be able to send you more, but the export takes a few minutes to a few hours to arrive. You can make a video while you wait and run it again once the export arrives.
 
 I built this on a Mac. I've covered Windows with automated tests, but I haven't tried it on a real Windows PC yet, so if something breaks there, please [open an issue](https://github.com/hareshsuppiah/research-wrapped-2026/issues).
 
-### 1. Download this project
+### On a Mac
 
-At the top of this page, click the green **Code** button, then **Download ZIP**. Unzip it: on a Mac, double-click the ZIP file; on Windows, right-click it and choose **Extract All** (opening it with a double-click only shows a preview, and the commands below won't work from there). You get a folder called `research-wrapped-2026-main`. Move it somewhere easy to find, such as Documents.
+1. Open **Terminal**: press Cmd + Space, type `Terminal` and press Enter.
+2. Paste this line and press Enter:
 
-### 2. Install two free tools
+   ```
+   curl -LsSf https://raw.githubusercontent.com/hareshsuppiah/research-wrapped-2026/main/install.sh | sh
+   ```
 
-**uv** runs the part that reads your history and looks up papers. It installs Python for you.
+3. It lists what it's about to download (the same list as in [What gets installed](#what-gets-installed)). Press Enter to go ahead.
 
-- **Mac:** open **Terminal** (press Cmd + Space, type `Terminal`, press Enter). Paste this line and press Enter:
+Your Mac may ask whether Terminal can open files in your Downloads folder. It looks there for PDFs of papers you've downloaded. Either answer works.
 
-  ```
-  curl -LsSf https://astral.sh/uv/install.sh | sh
-  ```
+### On Windows
 
-- **Windows:** open **PowerShell** (click Start, type `PowerShell`, press Enter). Paste this line and press Enter:
+1. Open **PowerShell**: click Start, type `PowerShell` and press Enter.
+2. Paste this line and press Enter:
 
-  ```
-  powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-  ```
+   ```
+   powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/hareshsuppiah/research-wrapped-2026/main/install.ps1 | iex"
+   ```
 
-**Node.js** makes the video. Go to [nodejs.org](https://nodejs.org), download the version marked **LTS** and run the installer, clicking through with the default options.
+3. It lists what it's about to download (the same list as in [What gets installed](#what-gets-installed)). Press Enter to go ahead.
+4. If a browser is open, it asks you to close it, because Windows won't let anything read a browser's history while the browser is running. Quit it completely, including any icon near the clock, and press Enter.
 
-Then close Terminal or PowerShell and open it again, so it finds the new tools.
+### What happens next
 
-### 3. Open the project folder in Terminal or PowerShell
+1. It asks for your surname, so the papers you wrote are left out. Type it the way it appears on your papers and press Enter.
+2. It reads your browser history and finds the papers. This takes a few seconds.
+3. It looks each paper up in OpenAlex and Crossref. This takes a few minutes the first time, because Crossref answers one request a second.
+4. It lists the papers your video names. To keep any of them off the cards, type their numbers and press Enter. They still count in your totals. Press Enter on its own to carry on.
+5. It makes the video. The first time, it downloads the video tools first.
 
-- **Mac:** in Terminal, type `cd` followed by a space. Drag the `research-wrapped-2026-main` folder from Finder onto the Terminal window. Its location will appear after `cd`. Press Enter.
-- **Windows:** open the `research-wrapped-2026-main` folder in File Explorer. Click the address bar at the top, type `powershell` and press Enter. A PowerShell window opens in that folder.
+When it finishes, the video opens. It's saved in the `Research Wrapped` folder in your home folder, as `out/research-wrapped.mp4`.
 
-### 4. Close your browser (Windows)
+### Check it before you post
 
-On Windows, a browser locks its history file while it's open. Quit Chrome, Edge or Brave completely, including any icon in the system tray near the clock. On a Mac you can leave your browser open.
-
-### 5. Run it
-
-Paste this and press Enter:
-
-```
-uv run python wrapped.py
-```
-
-The first time, it asks for your surname so it can leave out the papers you wrote. Type it the way it appears on your papers and press Enter.
-
-Then it works through three stages, showing what it's doing on screen:
-
-1. It reads your browser history and finds the papers. This takes a few seconds.
-2. It looks each paper up in OpenAlex and Crossref. This takes a few minutes the first time, because Crossref answers one request a second.
-3. It makes the video. The first time, it downloads the video tools (about 500 MB), then renders. This takes a few minutes.
-
-When it finishes, your video is in the `out` folder inside the project folder: `out/research-wrapped.mp4`.
-
-### 6. Check it before you post
-
-Open `data/review.csv` in Excel or Numbers. It lists every paper the video counted, ranked by how many days you opened it.
-
-The cards say which dates your history covered, for example "Tracked 14 Sep – 12 Dec 2026". If that's shorter than you want, see [Going back further than three months](#going-back-further-than-three-months).
-
-If there's a paper you don't want in a public post, copy its DOI from the list. Open `config.toml` (in the project folder) in TextEdit or Notepad. Put the DOI in quotes inside the square brackets after `exclude =`, for example `exclude = ["10.1038/nature14539"]`, and save. Then run `uv run python wrapped.py` again. The second run is much faster, because every lookup is saved.
+Watch it through. Your full reading list, ranked by how many days you opened each paper, is in `data/review.csv` in the same folder. The cards say which dates your history covered, for example "Tracked 14 Sep – 12 Dec 2026". If that's shorter than you want, see [Going back further than three months](#going-back-further-than-three-months).
 
 Peer review and journal submission sites are always left out, because manuscripts under review are confidential.
+
+To make the video again, for example after changing a setting, paste the same line again. It keeps your settings and saved lookups, so the second run is much faster, and it picks up any updates to the program.
+
+### What gets installed
+
+Everything goes into one folder called `Research Wrapped`, in your home folder on a Mac and in `C:\Users\<your name>` on Windows.
+
+| What | What it's for | Where it comes from | Space |
+|---|---|---|---|
+| Research Wrapped | This program | This repository, on GitHub | 10 MB |
+| uv | Runs the Python part of the program | [Astral](https://astral.sh), the company that makes it | 30 MB |
+| Python | The language the history reader is written in. uv downloads it. | Astral's Python builds, on GitHub | 80 MB |
+| Node.js | Runs the video maker. The installer checks the download against the checksums nodejs.org publishes and won't use it if they don't match. | [nodejs.org](https://nodejs.org) | 200 MB |
+| Remotion and the packages it uses | Makes the video | [npmjs.com](https://www.npmjs.com) | 410 MB |
+| Chrome Headless Shell | A copy of Chrome with no window, which Remotion uses to draw each frame | Remotion's download server, or Google's Chrome for Testing on some computers | 460 MB |
+| Download caches | Make updates quicker | The same places | 100 MB |
+
+That's about 1.3 GB, measured on a Mac, plus your videos. The installer doesn't need an administrator password. It doesn't change your PATH or shell settings, writes nothing outside the folder apart from temporary files while it works, and leaves nothing running in the background. You can read everything it does in [install.sh](install.sh) (Mac) and [install.ps1](install.ps1) (Windows) before you paste the line.
+
+To remove it all, copy your video somewhere else, then delete the `Research Wrapped` folder.
+
+### Setting it up yourself
+
+If you'd rather install the tools yourself, or your organisation blocks the installer:
+
+1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and the LTS version of [Node.js](https://nodejs.org).
+2. Download this project (the green **Code** button, then **Download ZIP**) and unzip it.
+3. In Terminal or PowerShell, go to the project folder and run `uv run python wrapped.py`.
+
+Steps 1 to 5 under "What happens next" are the same. On Windows, close your browser first.
 
 ## If something goes wrong
 
 | What you see | What to do |
 |---|---|
-| `uv: command not found` or `'uv' is not recognized` | Close Terminal or PowerShell, open it again and go back to step 3. If that doesn't help, repeat step 2. |
-| `Node.js isn't installed` | Install Node.js (step 2), then close and reopen the window. |
-| `can't read the history file while the browser is open` | Quit the browser completely (step 4) and run it again. |
+| `running scripts is disabled on this system`, or PowerShell won't open | Your organisation blocks scripts. Ask IT, or set it up yourself (above). |
+| `curl: (6) Could not resolve host` or `Couldn't download` | Check your internet connection and try again. |
+| `can't read the history file while the browser is open` | Quit the browser completely, including any icon near the clock, and paste the line again. |
 | `No paper visits found` | Check `year` in `config.toml`. If you read in a browser other than Chrome, Edge, Brave, Arc, Vivaldi or Firefox, see the limits below. |
 | The video only covers the last few months | Browsers only keep about 90 days of history. See the next section. |
 | `pages had only a title ... left out for now` | Your video is still made, minus a few papers. Run it again after midnight UTC to add them, or get a free key (see [Do I need an OpenAlex account?](#do-i-need-an-openalex-account)). Finished lookups are saved, so it carries on where it stopped. |
 | `Can't reach OpenAlex` | Check your internet connection and try again later. |
+| `uv: command not found` or `Node.js isn't installed` (if you set it up yourself) | Close Terminal or PowerShell, open it again and run the command again. If that doesn't help, reinstall the tool. |
 
 ## Going back further than three months
 
@@ -95,7 +106,7 @@ Browsers delete history older than about 90 days, so a run in December misses mo
 
 1. Go to [takeout.google.com](https://takeout.google.com), click **Deselect all**, tick **Chrome** and click through to **Create export**.
 2. When the email arrives, download the ZIP and unzip it. Inside is `Takeout/Chrome/BrowserHistory.json`.
-3. Open `config.toml` and list the file after `takeout_files =`, for example:
+3. Open `config.toml` in the `Research Wrapped` folder (with TextEdit or Notepad) and list the file after `takeout_files =`, for example:
 
    ```toml
    takeout_files = ["~/Downloads/Takeout/Chrome/BrowserHistory.json"]
@@ -103,7 +114,7 @@ Browsers delete history older than about 90 days, so a run in December misses mo
 
    Use forward slashes `/`, even on Windows. `~` means your home folder.
 
-4. Run `uv run python wrapped.py` again.
+4. Paste the install line again (or run `uv run python wrapped.py` if you set it up yourself).
 
 A My Activity export also works, and may go back further depending on your account's activity settings. In Takeout, tick **My Activity** instead of **Chrome** and choose JSON format.
 
@@ -229,7 +240,7 @@ To use a different settings file, add `--config path/to/file.toml`, or set `RW_C
 
 The video comes with its own soundtrack, an upbeat 120 BPM synth track. Before each render, `video/scripts/make-music.mjs` writes it from scratch, note by note. No samples or recordings go into it, so there's no one to license it from and nothing to credit. The code that makes it is MIT licensed like the rest. Cards change on the beat, a soft swish marks each change, and the music fades out over the last two seconds.
 
-To use your own track instead, save it in the `video/public` folder as `music.mp3` (or `music.m4a` or `music.wav`) and run `uv run python wrapped.py` again. Only use music you have the rights to. A 120 BPM track keeps the cards on the beat. Git ignores the file, so it stays on your computer.
+To use your own track instead, save it in the `video/public` folder as `music.mp3` (or `music.m4a` or `music.wav`) and paste the install line again. Only use music you have the rights to. A 120 BPM track keeps the cards on the beat. Git ignores the file, so it stays on your computer.
 
 To use a song from Instagram's or TikTok's own library, add it in the app as usual and turn the video's original sound down to zero.
 
@@ -275,7 +286,9 @@ Before you post, check two things:
 uv run pytest
 ```
 
-The tests cover URL recognition across fields and countries (and everyday pages that must not count), DOI cleaning, proxy decoding, tab titles, each history format, time zones, own-name matching with accents, the first-run setup, the nine simulated readers and where browsers keep history on macOS, Windows and Linux. None of them use the internet.
+The tests cover URL recognition across fields and countries (and everyday pages that must not count), DOI cleaning, proxy decoding, tab titles, each history format, time zones, own-name matching with accents, the first-run setup, keeping papers off the cards, the nine simulated readers and where browsers keep history on macOS, Windows and Linux. None of them use the internet.
+
+On every push, GitHub also runs the tests on Mac, Windows and Linux, renders a frame of the demo video on each, and runs the installer into an empty folder twice (install, then update).
 
 ## Credits and licence
 
