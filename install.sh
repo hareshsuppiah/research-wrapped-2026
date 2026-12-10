@@ -25,6 +25,10 @@ fail() {
 main() {
 	DIR="${RW_DIR:-$HOME/Research Wrapped}"
 	TOOLS="$DIR/.tools"
+	# Never write into someone's own folder that happens to have the same name
+	if [ -d "$DIR" ] && [ ! -f "$DIR/wrapped.py" ] && [ -n "$(ls -A "$DIR")" ]; then
+		fail "There's already a folder at $DIR that isn't Research Wrapped. Rename or move it, then paste the line again."
+	fi
 
 	say ""
 	say "Research Wrapped will be set up in: $DIR"
@@ -70,8 +74,11 @@ main() {
 		say "Installing uv..."
 		curl -LsSf https://astral.sh/uv/install.sh -o "$tmp/uv-install.sh" ||
 			fail "Couldn't download uv. Check your internet connection and try again."
-		UV_UNMANAGED_INSTALL="$TOOLS/bin" sh "$tmp/uv-install.sh" </dev/null >/dev/null ||
+		# Its messages only matter if it fails (it warns when you have your own uv, which is fine)
+		UV_UNMANAGED_INSTALL="$TOOLS/bin" sh "$tmp/uv-install.sh" </dev/null >"$tmp/uv-install.log" 2>&1 || {
+			cat "$tmp/uv-install.log" >&2
 			fail "uv didn't install (see above)."
+		}
 	fi
 
 	# 3. Node.js, the official build for this computer, checked against nodejs.org's checksums
@@ -102,7 +109,9 @@ main() {
 		mv "$tmp/node" "$TOOLS/node"
 	fi
 
-	# 4. Make the video. Python, packages and caches all stay in the folder too.
+	# 4. Make the video. Python, packages and caches all stay in the folder too. These settings
+	# last only while this runs. Settings from your own Python or Node.js work are ignored here.
+	unset PYTHONPATH PYTHONHOME VIRTUAL_ENV NODE_OPTIONS NODE_PATH
 	PATH="$TOOLS/node/bin:$TOOLS/bin:$PATH"
 	UV_PYTHON_INSTALL_DIR="$TOOLS/python"
 	UV_PYTHON_PREFERENCE=only-managed

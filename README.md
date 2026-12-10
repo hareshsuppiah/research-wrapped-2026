@@ -73,7 +73,7 @@ Everything goes into one folder called `Research Wrapped`, in your home folder o
 | Chrome Headless Shell | A copy of Chrome with no window, which Remotion uses to draw each frame | Remotion's download server, or Google's Chrome for Testing on some computers | 460 MB |
 | Download caches | Make updates quicker | The same places | 100 MB |
 
-That's about 1.3 GB, measured on a Mac. Each video adds about 85 MB, so leave about 1.5 GB free. The installer doesn't need an administrator password. It doesn't change your PATH or shell settings, writes nothing outside the folder apart from temporary files while it works, and leaves nothing running in the background. You can read everything it does in [install.sh](install.sh) (Mac) and [install.ps1](install.ps1) (Windows) before you paste the line.
+That's about 1.3 GB, measured on a Mac. Each video adds about 85 MB, so leave about 1.5 GB free. The installer doesn't need an administrator password. It doesn't change your PATH or shell settings, writes nothing outside the folder apart from temporary files while it works, and leaves nothing running in the background. It doesn't use or change any Python, Node.js or uv you already have, so your other projects keep working as before. If you already have a different folder called `Research Wrapped`, the installer stops and leaves it alone. You can read everything it does in [install.sh](install.sh) (Mac) and [install.ps1](install.ps1) (Windows) before you paste the line.
 
 To remove it all, copy your video somewhere else, then delete the `Research Wrapped` folder.
 

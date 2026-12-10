@@ -10,16 +10,22 @@
 # For testing: RW_DIR (install folder), RW_SOURCE (a git checkout to copy the program from
 # instead of downloading it), RW_YES=1 (don't ask anything), RW_ARGS (extra options for wrapped.py).
 
-$ErrorActionPreference = 'Stop'
-$ProgressPreference = 'SilentlyContinue'  # the progress bar makes downloads much slower in Windows PowerShell
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
 function Install-ResearchWrapped {
+	# Set inside the function, so they don't stay changed in your PowerShell window afterwards
+	$ErrorActionPreference = 'Stop'
+	$ProgressPreference = 'SilentlyContinue'  # the progress bar makes downloads much slower in Windows PowerShell
 	$Repo = 'hareshsuppiah/research-wrapped-2026'
 	$NodeLine = 'latest-v24.x'
 	$Dir = if ($env:RW_DIR) { $env:RW_DIR } else { Join-Path $HOME 'Research Wrapped' }
 	$Tools = Join-Path $Dir '.tools'
 	$Ask = -not $env:RW_YES
+
+	# Never write into someone's own folder that happens to have the same name
+	if ((Test-Path $Dir) -and -not (Test-Path (Join-Path $Dir 'wrapped.py')) -and (Get-ChildItem -Force $Dir | Select-Object -First 1)) {
+		throw "There's already a folder at $Dir that isn't Research Wrapped. Rename or move it, then paste the line again."
+	}
 
 	Write-Host ''
 	Write-Host "Research Wrapped will be set up in: $Dir"
@@ -50,6 +56,11 @@ function Install-ResearchWrapped {
 
 	$tmp = Join-Path ([IO.Path]::GetTempPath()) ("research-wrapped-" + [guid]::NewGuid())
 	New-Item -ItemType Directory -Force -Path $tmp, $Dir, $Tools | Out-Null
+	# Settings changed below are put back at the end, even if this was pasted straight into PowerShell
+	$envNames = 'Path', 'UV_UNMANAGED_INSTALL', 'UV_PYTHON_INSTALL_DIR', 'UV_PYTHON_PREFERENCE', 'UV_CACHE_DIR',
+		'npm_config_cache', 'PYTHONPATH', 'PYTHONHOME', 'VIRTUAL_ENV', 'NODE_OPTIONS', 'NODE_PATH'
+	$savedEnv = @{}
+	foreach ($n in $envNames) { $savedEnv[$n] = [Environment]::GetEnvironmentVariable($n, 'Process') }
 	try {
 		# 1. The program. Your settings (config.toml), lookups (data\) and videos (out\) are kept.
 		$zip = Join-Path $tmp 'program.zip'
@@ -75,8 +86,15 @@ function Install-ResearchWrapped {
 			$env:UV_UNMANAGED_INSTALL = Join-Path $Tools 'bin'
 			$script = Join-Path $tmp 'uv-install.ps1'
 			Invoke-WebRequest 'https://astral.sh/uv/install.ps1' -OutFile $script -UseBasicParsing
-			& powershell -NoProfile -ExecutionPolicy ByPass -File $script | Out-Null
-			if (-not (Test-Path $uv)) { throw "uv didn't install." }
+			# Its messages only matter if it fails (it warns when you have your own uv, which is fine)
+			$log = Join-Path $tmp 'uv-install.log'
+			$ErrorActionPreference = 'Continue'  # Windows PowerShell treats any message on stderr as an error here
+			& powershell -NoProfile -ExecutionPolicy ByPass -File $script *> $log
+			$ErrorActionPreference = 'Stop'
+			if (-not (Test-Path $uv)) {
+				Get-Content $log | Write-Host
+				throw "uv didn't install (see above)."
+			}
 		}
 
 		# 3. Node.js, the official build for this computer, checked against nodejs.org's checksums
@@ -102,6 +120,10 @@ function Install-ResearchWrapped {
 		}
 
 		# 4. Make the video. Python, packages and caches all stay in the folder too.
+		# Settings from your own Python or Node.js work are ignored here.
+		foreach ($n in 'PYTHONPATH', 'PYTHONHOME', 'VIRTUAL_ENV', 'NODE_OPTIONS', 'NODE_PATH') {
+			Remove-Item "Env:$n" -ErrorAction SilentlyContinue
+		}
 		$env:Path = "$node;$(Join-Path $Tools 'bin');$env:Path"
 		$env:UV_PYTHON_INSTALL_DIR = Join-Path $Tools 'python'
 		$env:UV_PYTHON_PREFERENCE = 'only-managed'
@@ -119,6 +141,7 @@ function Install-ResearchWrapped {
 		Write-Host ''
 		Write-Host 'To make it again, or to update it, paste the same line into PowerShell.'
 	} finally {
+		foreach ($n in $envNames) { [Environment]::SetEnvironmentVariable($n, $savedEnv[$n], 'Process') }
 		Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 	}
 }
