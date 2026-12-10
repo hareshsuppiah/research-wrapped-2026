@@ -158,6 +158,49 @@ def test_takeout_formats(tmp_path):
     assert b[0]["title"] == "Attention Is All You Need"
 
 
+def _takeout_zip(path, folder="My Activity", name="MyActivity.json"):
+    """A Takeout ZIP as Google sends it: My Activity's Chrome visits, plus a Chrome file that isn't history."""
+    import zipfile
+    visits = [{"header": "Chrome", "title": "Visited Deep learning",
+               "titleUrl": "https://www.nature.com/articles/nature14539", "time": f"{YEAR}-01-20T08:00:00.000Z"}]
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr(f"Takeout/{folder}/Chrome/{name}", json.dumps(visits))
+        z.writestr("Takeout/Chrome/Settings.json", json.dumps({"Settings": [{"name": "x"}]}))
+        z.writestr("Takeout/archive_browser.html", "<html></html>")
+    return path
+
+
+def test_takeout_zip_is_read_without_unzipping(tmp_path):
+    z = _takeout_zip(tmp_path / "takeout-20261210T103656Z-1-001.zip")
+    rows = harvest.takeout_events(z, START, END, Rules())
+    assert [(r["id_value"], r["time"][:10]) for r in rows] == [("10.1038/nature14539", f"{YEAR}-01-20")]
+
+
+def test_takeout_zip_in_another_language(tmp_path):
+    # Folder and file names follow the account's language; the product folder stays "Chrome"
+    z = _takeout_zip(tmp_path / "takeout-1.zip", folder="Meine Aktivitäten", name="MeineAktivitäten.json")
+    assert len(harvest.takeout_events(z, START, END, Rules())) == 1
+
+
+def test_google_export_found_in_downloads(tmp_path):
+    downloads = tmp_path / "Downloads"
+    downloads.mkdir()
+    import zipfile
+    with zipfile.ZipFile(downloads / "takeout-photos.zip", "w") as z:  # an export of something else
+        z.writestr("Takeout/Google Photos/x.json", "{}")
+    assert harvest.find_google_exports(tmp_path) == []
+    z = _takeout_zip(downloads / "takeout-20261210T103656Z-1-001.zip")
+    assert harvest.find_google_exports(tmp_path) == [z]
+
+
+def test_no_google_export_stops_with_the_steps(tmp_path, monkeypatch):
+    monkeypatch.setattr(harvest, "find_google_exports", lambda home=None: [])
+    cfg = config.Config(browsers=[], downloads=False, data_dir=tmp_path, source=tmp_path / "config.toml")
+    with pytest.raises(SystemExit) as stop:
+        harvest.main(cfg)
+    assert "takeout.google.com" in str(stop.value) and "Downloads" in str(stop.value)
+
+
 def test_takeout_with_only_synced_tabs(tmp_path, capsys):
     # Newer Chrome exports can have no history, only each synced device's open tabs
     when = int(datetime(YEAR, 11, 3, 9, tzinfo=timezone.utc).timestamp() * 1000)

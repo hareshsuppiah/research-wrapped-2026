@@ -10,6 +10,7 @@ names = []
 browsers = []                              # don't read any browser
 doi_files = ["examples/demo-reading.csv"]  # doi,date,title: one row per reading day
 downloads = false
+require_google_export = false              # made-up reading, so no Google export
 
 [privacy]
 exclude_hosts = []

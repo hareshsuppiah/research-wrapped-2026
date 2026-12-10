@@ -12,14 +12,15 @@ names = []                  # e.g. ["Lovelace"]
 openalex_ids = []           # e.g. ["A5023888391"]
 
 [sources]
-# "auto" reads every browser it finds: chrome, chromium, edge, brave, arc,
-# vivaldi, firefox. Or list the ones you want, e.g. ["chrome"].
-browsers = "auto"
-# Extra history databases: a Chromium "History" file or a Firefox places.sqlite.
+# Google's copy of your Chrome history, for the whole year (required): the Google
+# Takeout ZIP with My Activity's Chrome visits. The newest takeout-*.zip in your
+# Downloads folder or on your Desktop is found by itself, so leave this empty unless
+# you keep it somewhere else. An unzipped MyActivity.json works too.
+takeout_files = []          # e.g. ["~/Documents/takeout-20261210T103656Z-1-001.zip"]
+# Chrome's own history on this computer (about the last 90 days) is read as well.
+browsers = ["chrome"]
+# Extra Chrome "History" files, for example one copied from another computer.
 history_files = []
-# Google Takeout exports (Chrome/History.json or My Activity's MyActivity.json).
-# Browsers only keep about 90 days locally; Takeout can reach further back.
-takeout_files = []
 # CSVs with a "DOI" column and a date column such as "Date Added". A Zotero CSV export
 # (File > Export Library > CSV) works.
 doi_files = []

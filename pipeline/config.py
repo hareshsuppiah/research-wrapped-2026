@@ -29,6 +29,7 @@ class Config:
     browsers: str | list[str] = "auto"
     history_files: list[Path] = field(default_factory=list)
     takeout_files: list[Path] = field(default_factory=list)
+    require_google_export: bool = True                    # stop if there's no Google export (the demo turns this off)
     doi_files: list[Path] = field(default_factory=list)
     downloads: bool = True
     exclude_hosts: list[str] = field(default_factory=list)
@@ -78,6 +79,7 @@ def load(path: str | Path | None = None) -> Config:
         browsers=src.get("browsers", "auto"),
         history_files=[_path(p) for p in src.get("history_files", [])],
         takeout_files=[_path(p) for p in src.get("takeout_files", [])],
+        require_google_export=bool(src.get("require_google_export", True)),
         doi_files=[_path(p) for p in src.get("doi_files", [])],
         downloads=bool(src.get("downloads", True)),
         exclude_hosts=list(priv.get("exclude_hosts", [])),

@@ -22,6 +22,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import zipfile
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -448,19 +449,100 @@ def history_events(label: str, db: Path, start: datetime, end: datetime, rules: 
     return rows
 
 
+def is_chrome_history(data) -> bool:
+    """My Activity's list of Chrome visits, or Chrome's own export ("Browser History", "Session")."""
+    if isinstance(data, dict):
+        return "Browser History" in data or "Session" in data
+    return isinstance(data, list) and any(isinstance(i, dict) and ("titleUrl" in i or "time" in i) for i in data[:50])
+
+
+def takeout_sources(path: Path) -> list[tuple[str, object]]:
+    """The Chrome history in a Google export, as (name, parsed JSON): a .json file, or the Takeout
+    ZIP itself, read without unzipping. Folder names inside the ZIP follow the account's language,
+    but the product folder is always "Chrome", so any JSON file in it that holds visits counts."""
+    if path.suffix.lower() != ".zip":
+        return [(path.name, json.loads(path.read_text(encoding="utf-8")))]
+    found = []
+    with zipfile.ZipFile(path) as z:
+        for member in z.namelist():
+            folders = [f.lower() for f in member.split("/")[:-1]]
+            if not member.lower().endswith(".json") or "chrome" not in folders:
+                continue
+            try:
+                data = json.loads(z.read(member).decode("utf-8"))
+            except ValueError:
+                continue
+            if is_chrome_history(data):
+                found.append((member.rsplit("/", 1)[-1], data))
+    return found
+
+
+def find_google_exports(home: Path | None = None) -> list[Path]:
+    """The newest Google Takeout ZIP with Chrome history in Downloads or on the Desktop, or an
+    unzipped one there. Only one, so a second export of the same history isn't counted twice."""
+    home = home or Path.home()
+    for folder in (home / "Downloads", home / "Desktop"):
+        if not folder.is_dir():
+            continue
+        zips = sorted(folder.glob("takeout-*.zip"), key=lambda p: p.stat().st_mtime, reverse=True)
+        for z in zips:
+            try:
+                with zipfile.ZipFile(z) as f:
+                    names = f.namelist()
+            except (OSError, zipfile.BadZipFile):
+                continue
+            if any(n.lower().endswith(".json") and "chrome" in [x.lower() for x in n.split("/")[:-1]] for n in names):
+                return [z]
+        unzipped = []
+        for j in folder.glob("Takeout*/**/*.json"):
+            if j.parent.name.lower() != "chrome":
+                continue
+            with contextlib.suppress(OSError, ValueError):
+                if is_chrome_history(json.loads(j.read_text(encoding="utf-8"))):
+                    unzipped.append(j)
+        if unzipped:
+            return unzipped
+    return []
+
+
+NEED_GOOGLE = """
+Research Wrapped needs Google's copy of your Chrome history, so your video covers the whole year.
+It couldn't find one in your Downloads folder.
+
+1. Check Google has it: open https://myactivity.google.com and filter by Chrome.
+   You should see visits from early this year.
+2. Go to https://takeout.google.com and click "Deselect all". Tick "My Activity".
+   Under "All activity data included", keep only "Chrome". Under "Multiple formats", choose JSON.
+   Click through to "Create export".
+3. When the email arrives (a few minutes to a few hours), download the ZIP into your
+   Downloads folder. There's no need to unzip it.
+4. Run this again.
+"""
+
+
 def takeout_events(path: Path, start: datetime, end: datetime, rules: Rules) -> list[dict]:
-    """Google Takeout: Chrome/History.json (once BrowserHistory.json) or My Activity's MyActivity.json.
+    """Google Takeout: My Activity's MyActivity.json or Chrome/History.json (once BrowserHistory.json),
+    or the Takeout ZIP that holds them.
 
     A Chrome export can have no browsing history at all, only the tabs open on each synced
     device ("Session"). Each of those tabs keeps the pages visited in it, with times, so they
     count too. Visits your browser also has are merged later by dedupe().
     """
-    data = json.loads(path.read_text(encoding="utf-8"))
+    sources = takeout_sources(path)
+    if not sources:
+        print(f"  {path.name} has no Chrome history in it.")
+    rows = []
+    for name, data in sources:
+        rows += takeout_rows(name, data, start, end, rules)
+    return rows
+
+
+def takeout_rows(name: str, data, start: datetime, end: datetime, rules: Rules) -> list[dict]:
     items = list(data.get("Browser History") or []) if isinstance(data, dict) else data
     if isinstance(data, dict):
         if not items:
-            print(f"  {path.name} has no browsing history, only the tabs open on your synced devices.")
-            print("  A My Activity export may go back further: see 'Going back further than three months' in the README.")
+            print(f"  {name} has no browsing history, only the tabs open on your synced devices.")
+            print("  A My Activity export goes back further: see 'Get your Google history first' in the README.")
         for s in data.get("Session") or []:
             for nav in (s.get("tab") or {}).get("navigation") or []:
                 if str(nav.get("timestamp_msec") or "").isdigit():
@@ -480,7 +562,7 @@ def takeout_events(path: Path, start: datetime, end: datetime, rules: Rules) -> 
         if not (start <= ts < end):
             continue
         title = re.sub(r"^Visited ", "", it.get("title") or "")
-        e = event(f"takeout:{path.name}", ts, url, title, 0, rules)
+        e = event(f"takeout:{name}", ts, url, title, 0, rules)
         if e:
             rows.append(e)
     return rows
@@ -596,6 +678,12 @@ def main(cfg: config.Config | None = None) -> None:
         print(f"  {label:28} {len(got):5} paper visits")
         rows += got
     for p in cfg.takeout_files:
+        if not p.exists():
+            print(f"  Can't find {p} (listed after takeout_files in {cfg.source.name}).")
+    exports = [p for p in cfg.takeout_files if p.exists()] or find_google_exports()
+    if not exports and cfg.require_google_export:
+        sys.exit(NEED_GOOGLE)
+    for p in exports:
         got = takeout_events(p, start, end, rules)
         print(f"  takeout:{p.name:20} {len(got):5} paper visits")
         rows += got
