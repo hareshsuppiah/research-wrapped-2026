@@ -49,5 +49,3 @@ export const body = (size: number, weight = 500): CSSProperties => ({
 	lineHeight: 1.3,
 });
 
-// Music grid: 120 BPM at 30 fps = 15 frames per beat. Every scene length is a multiple of 15.
-export const BEAT = 15;

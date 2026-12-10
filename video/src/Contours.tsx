@@ -1,6 +1,5 @@
 import React, {useEffect, useLayoutEffect, useRef} from 'react';
 import {useCurrentFrame, useVideoConfig} from 'remotion';
-import {BEAT} from './theme';
 
 /**
  * Grainy, iridescent topographic contour field drawn with a WebGL fragment shader.
@@ -28,7 +27,7 @@ const VERT = `attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }`
 const FRAG = `
 precision highp float;
 uniform vec2 uRes;
-uniform float uTime, uSeed, uPulse, uMode, uZoom, uStretch, uGrain, uIntensity;
+uniform float uTime, uSeed, uMode, uZoom, uStretch, uGrain, uIntensity;
 uniform vec3 c0, c1, c2, c3, c4, c5;
 
 vec3 mod289(vec3 x){ return x - floor(x * (1.0/289.0)) * 289.0; }
@@ -85,7 +84,7 @@ void main(){
     float d = length((uv - 0.5) * vec2(1.0, uRes.y / uRes.x));
     m = smoothstep(0.36, 0.90, d);
   }
-  float h = (v - 0.5) * 1.5 + 0.47 - (1.0 - m) * 0.8 + m * 0.16 + uPulse * 0.07;
+  float h = (v - 0.5) * 1.5 + 0.47 - (1.0 - m) * 0.8 + m * 0.16;
   h = h * uIntensity;
 
   // Slight channel offset gives the iridescent fringe
@@ -119,7 +118,7 @@ const init = (canvas: HTMLCanvasElement): GLState | null => {
 	const a = gl.getAttribLocation(prog, 'a');
 	gl.enableVertexAttribArray(a);
 	gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-	const names = ['uRes', 'uTime', 'uSeed', 'uPulse', 'uMode', 'uZoom', 'uStretch', 'uGrain', 'uIntensity', 'c0', 'c1', 'c2', 'c3', 'c4', 'c5'];
+	const names = ['uRes', 'uTime', 'uSeed', 'uMode', 'uZoom', 'uStretch', 'uGrain', 'uIntensity', 'c0', 'c1', 'c2', 'c3', 'c4', 'c5'];
 	return {gl, loc: Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(prog, n)]))};
 };
 
@@ -161,7 +160,6 @@ export const Contours: React.FC<{
 		gl.uniform2f(loc.uRes, W, H);
 		gl.uniform1f(loc.uTime, (frame / fps) * speed);
 		gl.uniform1f(loc.uSeed, seed * 3.17);
-		gl.uniform1f(loc.uPulse, Math.exp(-((frame % BEAT) / BEAT) * 5));
 		gl.uniform1f(loc.uMode, MODES[mode]);
 		gl.uniform1f(loc.uZoom, zoom);
 		gl.uniform1f(loc.uStretch, stretch);

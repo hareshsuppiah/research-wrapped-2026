@@ -4,7 +4,7 @@
 
 Every December your music app shows you what you listened to. I wanted the same thing for the research papers I read, so I built it.
 
-Research Wrapped scans your browser history on your own computer, picks out the visits that were research papers, looks each one up in [OpenAlex](https://openalex.org) (a free, open catalogue of scholarly works) and makes a vertical video of about 80 seconds for Instagram, TikTok or LinkedIn. It shows your top papers, top authors, reading genres, the countries your reading came from, your oldest and most-cited reads and your reading personality.
+Research Wrapped scans your browser history on your own computer, picks out the visits that were research papers, looks each one up in [OpenAlex](https://openalex.org) (a free, open catalogue of scholarly works) and makes a vertical video of about 80 seconds for LinkedIn, Instagram or TikTok. It shows your top papers, top authors, reading genres, the countries your reading came from, your oldest and most-cited reads and your reading personality.
 
 I've tested it on papers from all 26 OpenAlex fields, from Arts and Humanities to Veterinary. There's no account, key or server to set up, and your history stays on your computer.
 
@@ -189,7 +189,7 @@ It also writes `data/review.csv`, your full reading list ranked by days, for a c
 
 The video is a [Remotion](https://www.remotion.dev) project: each card is a React component in `video/src/scenes/`, and `ResearchWrapped.tsx` lines them up with a soft dip between cards. Each card reads `wrapped.json` and nothing else.
 
-The moving backgrounds are a WebGL fragment shader (`Contours.tsx`): layered simplex noise drawn as contour lines with grain and an iridescent colour shift. On most cards a mask keeps the area behind the text dark, so it stays readable. The field pulses every 15 frames, which is one beat at 120 BPM and 30 fps, and every card and transition length is a multiple of 15. The built-in music is also 120 BPM, so cards change on the beat (see [Music](#music)).
+The moving backgrounds are a WebGL fragment shader (`Contours.tsx`): layered simplex noise drawn as contour lines with grain and an iridescent colour shift. On most cards a mask keeps the area behind the text dark, so it stays readable. Every card and transition length is a multiple of 15 frames, which is one beat at 120 BPM and 30 fps. The built-in music is 120 BPM, so cards change on the beat (see [Music](#music)).
 
 The typeface is [Archivo](https://fonts.google.com/specimen/Archivo), a variable font with a width axis. The cards use it extra wide for headings and condensed italic for the wordmark. Names in right-to-left scripts are isolated so punctuation stays in place, and Chinese, Japanese and Korean surnames are taken from the front of the name.
 
@@ -259,7 +259,7 @@ Before you post, check two things:
 - Linux paths are in the code and covered by tests, but I haven't run it on Linux.
 - OpenAlex is good but not perfect. Affiliations are sometimes missing, and a few authors are placed in the wrong country.
 - Some papers aren't found. They're listed under `unresolved` in `data/papers.json`.
-- There's no music yet. The beat grid is ready for it.
+- The built-in music is the same track for everyone. To make your video sound different, add your own (see [Music](#music)).
 
 ## Tests
 
