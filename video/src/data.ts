@@ -32,7 +32,8 @@ export type Wrapped = {
 	genreNames: string[];
 	tiles: {g: number; y: number}[];
 	topAuthors: {name: string; initials: string; papers: number; institution: string | null; country: string | null; genre: number}[];
-	topPaper: Paper;
+	topPaper: Paper | null;
+	topJournals: {name: string; papers: number}[];
 	top5: Paper[];
 	timeMachine: {
 		oldest: Paper | null;
@@ -53,8 +54,17 @@ export type Wrapped = {
 
 export const data = raw as unknown as Wrapped;
 
+// A locale typed by hand can be invalid ("en_AU", "English"): fall back rather than fail the render
+const locale = (() => {
+	try {
+		return Intl.DateTimeFormat.supportedLocalesOf(data.locale ?? 'en-US')[0] ?? 'en-US';
+	} catch {
+		return 'en-US';
+	}
+})();
+
 export const fmtDate = (iso: string) =>
-	new Date(iso + 'T00:00:00').toLocaleDateString(data.locale ?? 'en-US', {day: 'numeric', month: 'short'});
+	new Date(iso + 'T00:00:00').toLocaleDateString(locale, {day: 'numeric', month: 'short'});
 
 /** "1 paper", "2 papers" */
 export const plural = (n: number, word: string, many = word + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? word : many}`;

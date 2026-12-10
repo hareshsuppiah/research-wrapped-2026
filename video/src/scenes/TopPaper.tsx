@@ -43,6 +43,7 @@ export const TopPaper: React.FC = () => {
 	const frame = useCurrentFrame();
 	const {fps} = useVideoConfig();
 	const p = data.topPaper;
+	if (!p) return null;
 	const s = pop(frame, fps, 6, 13);
 	return (
 		<Story>
@@ -61,7 +62,7 @@ export const TopPaper: React.FC = () => {
 				</Rise>
 				<Rise delay={28}>
 					<div style={{...body(30, 500), color: C.dim, marginTop: 18}}>
-						{p.authors} · {p.journal} · {p.year}
+						<bdi>{p.authors}</bdi> · {p.journal} · {p.year}
 					</div>
 				</Rise>
 				<Rise delay={42} style={{marginTop: 48}}>

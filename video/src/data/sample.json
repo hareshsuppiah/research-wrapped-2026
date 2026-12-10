@@ -202,15 +202,15 @@
  "topAuthors": [
   {
    "name": "Demis Hassabis",
-   "papers": 8,
+   "papers": 7,
    "initials": "DH",
    "institution": "Google DeepMind (United Kingdom)",
    "country": "United Kingdom",
-   "genre": 0
+   "genre": 1
   },
   {
    "name": "Pushmeet Kohli",
-   "papers": 5,
+   "papers": 4,
    "initials": "PK",
    "institution": "Google DeepMind (United Kingdom)",
    "country": "United Kingdom",
@@ -239,6 +239,28 @@
    "institution": "Google DeepMind (United Kingdom)",
    "country": "United Kingdom",
    "genre": 1
+  }
+ ],
+ "topJournals": [
+  {
+   "name": "Nature",
+   "papers": 11
+  },
+  {
+   "name": "Science",
+   "papers": 3
+  },
+  {
+   "name": "Biomolecules",
+   "papers": 2
+  },
+  {
+   "name": "Neural Information Processing Systems",
+   "papers": 1
+  },
+  {
+   "name": "Communications of the ACM",
+   "papers": 1
   }
  ],
  "topPaper": {
@@ -1140,5 +1162,5 @@
  },
  "source": "Reading list",
  "locale": "en-AU",
- "generated": "2026-12-10T09:41:02"
+ "generated": "2026-12-10T09:46:05"
 }

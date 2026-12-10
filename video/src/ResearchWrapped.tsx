@@ -21,17 +21,17 @@ const ALL_SCENES: {name: string; len: number; Comp: React.FC; show?: boolean}[] 
 	{name: 'Total', len: 150, Comp: Total},
 	{name: 'Fields', len: 120, Comp: Fields},
 	{name: 'Genres', len: 195, Comp: Genres},
-	{name: 'Authors', len: 210, Comp: Authors, show: data.topAuthors.length > 0},
-	{name: 'Top paper', len: 180, Comp: TopPaper},
-	{name: 'Top papers', len: 195, Comp: TopPapers},
+	{name: 'Authors', len: 210, Comp: Authors, show: (data.topAuthors[0]?.papers ?? 0) >= 2},
+	{name: 'Top paper', len: 180, Comp: TopPaper, show: Boolean(data.topPaper)},
+	{name: 'Top papers', len: 195, Comp: TopPapers, show: data.top5.length >= 3},
 	{name: 'Time span', len: 165, Comp: TimeSpan, show: Boolean(data.timeMachine.oldest) && data.timeMachine.span >= 2},
 	{name: 'Globe', len: 210, Comp: Globe, show: data.countries.length > 0},
-	{name: 'Classic', len: 135, Comp: Classic, show: Boolean(data.classic)},
+	{name: 'Classic', len: 135, Comp: Classic, show: (data.classic?.cited_by ?? 0) >= 10},
 	{name: 'Deep cuts', len: 120, Comp: DeepCuts, show: data.deepCuts.count > 0},
 	{name: 'Persona', len: 150, Comp: Persona},
 	{name: 'Summary', len: 240, Comp: Summary},
 ];
-const SCENES = ALL_SCENES.filter((s) => s.show !== false);
+export const SCENES = ALL_SCENES.filter((s) => s.show !== false);
 const XF = 15; // crossfade length
 
 /** Soft dip: the outgoing card clears before the incoming card's text arrives, so text never overlaps. */

@@ -165,7 +165,7 @@ export const Classic: React.FC = () => {
 				<>
 					<b>“{c.title}”</b>
 					<br />
-					{c.authors}, {c.year}.{c.cited_by >= 1000 ? ' A classic for a reason.' : ''}
+					<bdi>{c.authors}</bdi>, {c.year}.{c.cited_by >= 1000 ? ' A classic for a reason.' : ''}
 				</>
 			}
 		/>

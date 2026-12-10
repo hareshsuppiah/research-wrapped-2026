@@ -12,17 +12,22 @@ import csv
 import json
 import re
 import statistics
+import sys
 from collections import Counter, defaultdict
 from datetime import date, datetime
 
 import pycountry
 
+import checks
 import config
 
 JOURNAL_TYPES = {"article", "review"}
 SKIP_TYPES = {"dataset", "erratum", "paratext", "retraction", "peer-review"}
 OTHER = "Side Quests"
 MAX_GENRES = 5  # the video has room for five plus "Side Quests"
+# Papers with more authors than this (big physics or genomics consortia) still count
+# everywhere, but not toward "top authors": otherwise one CERN paper names 3,000 people.
+MAX_AUTHORS = 50
 # Stand-in colours for genres; the video keeps its own palette in video/src/data.ts
 COLORS = ["#A797FF", "#CDF564", "#F58A7E", "#F7C65A", "#8DF0DF", "#F4F4EF"]
 
@@ -88,20 +93,22 @@ def country(code: str) -> dict:
     return {"code": code, "numeric": c.numeric if c else None, "name": name}
 
 
-def main(cfg: config.Config | None = None) -> None:
+def main(cfg: config.Config | None = None) -> tuple[dict, list[str]]:
     cfg = cfg or config.load()
     YEAR = cfg.year
-    raw = json.loads((cfg.data_dir / "papers.json").read_text())
+    raw = json.loads((cfg.data_dir / "papers.json").read_text(encoding="utf-8"))
     # Things to drop after checking review.csv: [privacy] exclude, or one per line in <data_dir>/exclude.txt
     excluded = set(cfg.exclude)
     exclude_txt = cfg.data_dir / "exclude.txt"
     if exclude_txt.exists():
-        excluded |= {l.strip().lower() for l in exclude_txt.read_text().splitlines() if l.strip() and not l.startswith("#")}
+        excluded |= {l.strip().lower() for l in exclude_txt.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")}
     papers = [
         p for p in raw["papers"]
         if not p["own"] and p["type"] not in SKIP_TYPES
         and p["openalex"].lower() not in excluded and (p["doi"] or "").lower() not in excluded
     ]
+    if not papers:
+        sys.exit("No papers left once your own and excluded ones are removed, so there's nothing to show.")
     inst = raw["institutions"]
     if cfg.genres:  # your own rules: name = "regex" on topics, title and keywords
         genre_rules = list(cfg.genres.items())[:MAX_GENRES]
@@ -125,7 +132,8 @@ def main(cfg: config.Config | None = None) -> None:
     for p in papers:
         p["hidden"] = any(hidden & set(a["institutions"]) or a["id"] in hidden_authors for a in p["authors"])
         p["cites"] = max(p["cited_by"] or 0, p.get("cited_by_crossref") or 0)
-    featured = [p for p in papers if not p["hidden"]]
+    # Cards name papers, so only papers with a title can be featured
+    featured = [p for p in papers if not p["hidden"] and (p["title"] or "").strip()]
 
     names = [g[0] for g in genre_rules] + [OTHER]
     colors = [COLORS[i % (len(COLORS) - 1)] for i in range(len(genre_rules))] + [COLORS[-1]]
@@ -140,6 +148,8 @@ def main(cfg: config.Config | None = None) -> None:
     by_author: dict[str, list] = defaultdict(list)
     author_meta: dict[str, dict] = {}
     for p in featured:
+        if len(p["authors"]) > MAX_AUTHORS:
+            continue
         for a in p["authors"]:
             key = a["id"] or f"name:{a['name'].lower()}"
             by_author[key].append(p)
@@ -158,7 +168,9 @@ def main(cfg: config.Config | None = None) -> None:
             "genre": Counter(p["genre"] for p in ps).most_common(1)[0][0],
         })
 
+    n_authors = len({a["id"] or a["name"].lower() for p in papers for a in p["authors"]})
     ranked = sorted(featured, key=lambda p: (-p["days"], -p["visits"]))
+    journals = Counter(p["journal"] for p in featured if p["journal"])
 
     def nice_title(t: str) -> str:
         t = re.sub(r"<[^>]+>", "", t or "").strip()
@@ -201,12 +213,13 @@ def main(cfg: config.Config | None = None) -> None:
 
     # Reading personality (simple, transparent rules)
     fields = {p["field"] for p in papers if p["field"]}
-    top_share = genres[0]["share"]
+    named = [g for g in genres if g["name"] != OTHER]
+    top_share = named[0]["share"] if named else 0
     ages = [YEAR - p["year"] for p in papers if p["year"]]
     new_share = sum(p["year"] == YEAR for p in papers) / len(papers)
     if top_share >= 0.5:
-        persona = ("The Deep Diver", f"Half your reading lived in one world: {genres[0]['name']}.")
-    elif statistics.median(ages) >= 8:
+        persona = ("The Deep Diver", f"{top_share:.0%} of your reading lived in one world: {named[0]['name']}.")
+    elif ages and statistics.median(ages) >= 8:
         persona = ("The Time Traveller", "You keep going back to the foundations.")
     elif len(fields) >= 6 and top_share < 0.4:
         persona = ("The Cross-Pollinator",
@@ -224,7 +237,7 @@ def main(cfg: config.Config | None = None) -> None:
         "totals": {
             "papers": len(papers), "visits": len(events), "days": len({e["time"][:10] for e in events}),
             "journals": len({p["journal"] for p in papers if p["journal"]}),
-            "authors": len(by_author), "countries": len(cc), "institutions": len(inst_ids),
+            "authors": n_authors, "countries": len(cc), "institutions": len(inst_ids),
             "fields": len(fields), "open_access": round(sum(bool(p["oa"]) for p in papers) / len(papers), 3),
         },
         "genres": genres,
@@ -232,7 +245,8 @@ def main(cfg: config.Config | None = None) -> None:
         "genreNames": names,
         "tiles": [{"g": p["genre"], "y": p["year"]} for p in papers],
         "topAuthors": top_authors,
-        "topPaper": card(ranked[0]),
+        "topJournals": [{"name": nice_title(j), "papers": n} for j, n in journals.most_common(5)],
+        "topPaper": card(ranked[0]) if ranked else None,
         "top5": [card(p) for p in ranked[:5]],
         "timeMachine": {
             "oldest": card(oldest) if oldest else None,
@@ -253,11 +267,15 @@ def main(cfg: config.Config | None = None) -> None:
         "locale": cfg.locale,
         "generated": datetime.now().isoformat(timespec="seconds"),
     }
+    hidden_titles = {nice_title(p["title"]) for p in papers if p["hidden"]}
+    problems = checks.run(out, papers, hidden_titles, YEAR)
+    for msg in problems:
+        print(f"  CHECK FAILED: {msg}")
     cfg.out.parent.mkdir(parents=True, exist_ok=True)
-    cfg.out.write_text(json.dumps(out, indent=1, ensure_ascii=False))
+    cfg.out.write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
 
     review = cfg.data_dir / "review.csv"
-    with review.open("w", newline="") as fh:
+    with review.open("w", newline="", encoding="utf-8-sig") as fh:  # -sig: Excel opens it correctly
         w = csv.writer(fh)
         w.writerow(["genre", "days", "visits", "year", "journal", "title", "authors", "doi", "openalex"])
         for p in ranked:
@@ -269,8 +287,11 @@ def main(cfg: config.Config | None = None) -> None:
     for g in genres:
         print(f"  {g['name']:26} {g['count']:3}  {g['share']:.0%}")
     print("top authors:", [(a['name'], a['papers']) for a in top_authors])
-    print("top paper:", out["topPaper"]["title"][:70], out["topPaper"]["days"], "days")
+    if out["topPaper"]:
+        print("top paper:", out["topPaper"]["title"][:70], out["topPaper"]["days"], "days")
+    print("sanity checks:", "all passed" if not problems else f"{len(problems)} failed")
     print(f"-> {cfg.out}\n-> {review} (check this before posting)")
+    return out, problems
 
 
 if __name__ == "__main__":

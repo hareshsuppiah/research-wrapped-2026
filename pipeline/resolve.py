@@ -22,6 +22,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 import urllib.parse
 import urllib.request
 from collections import defaultdict
@@ -29,6 +30,7 @@ from difflib import SequenceMatcher
 from pathlib import Path
 
 import config
+import harvest
 
 OA = "https://api.openalex.org"
 UA = {"User-Agent": "research-wrapped/0.1"}
@@ -53,30 +55,75 @@ def with_auth(url: str) -> str:
     return url + ("&" if "?" in url else "?") + urllib.parse.urlencode(params)
 
 
+# Seconds between requests to each service. Crossref states its own limit in response
+# headers (one request a second for anonymous use in Dec 2026); learn_gap() keeps up with it.
+GAP = {"api.openalex.org": 0.15, "api.crossref.org": 1.0}
+LAST: dict[str, float] = {}
+NOTED: set[str] = set()
+DAILY_LIMIT = ("OpenAlex's free daily budget for your network is used up.\n"
+               "Run this again after midnight UTC, or set OPENALEX_API_KEY (a free key at openalex.org gives ten times as much).\n"
+               "Finished lookups are saved, so it carries on where it stopped.")
+
+
+def pace(host: str) -> None:
+    wait = LAST.get(host, 0.0) + GAP.get(host, 0.2) - time.monotonic()
+    if wait > 0:
+        time.sleep(wait)
+    LAST[host] = time.monotonic()
+
+
+def learn_gap(host: str, headers) -> None:
+    """Crossref sends X-Rate-Limit-Limit requests per X-Rate-Limit-Interval: slow down to match."""
+    try:
+        n = int(headers.get("x-rate-limit-limit"))
+        secs = float(str(headers.get("x-rate-limit-interval", "1s")).rstrip("s"))
+        if n > 0:
+            GAP[host] = secs / n * 1.05
+    except (TypeError, ValueError):
+        pass
+
+
+def retry_after(headers, attempt: int) -> float:
+    try:
+        return min(float(headers.get("retry-after")), 60.0)
+    except (TypeError, ValueError):
+        return 2.0 * (attempt + 1)
+
+
 def get_json(url: str) -> dict | None:
-    """GET a JSON API response, cached on disk by URL."""
+    """GET a JSON API response, cached on disk by URL, at the pace each service allows."""
     key = hashlib.sha1(url.encode()).hexdigest()
     f = CACHE / f"{key}.json"
     if f.exists():
-        return json.loads(f.read_text())
-    for attempt in range(3):
+        return json.loads(f.read_text(encoding="utf-8"))
+    host = urllib.parse.urlsplit(url).hostname or ""
+    for attempt in range(5):
+        pace(host)
         try:
             req = urllib.request.Request(with_auth(url), headers=UA)
             with urllib.request.urlopen(req, timeout=30) as r:
+                learn_gap(host, r.headers)
                 data = json.loads(r.read())
-            f.write_text(json.dumps(data))
-            time.sleep(0.15)
+            f.write_text(json.dumps(data), encoding="utf-8")
             return data
         except urllib.error.HTTPError as e:
             if e.code == 404:
-                f.write_text("null")
+                f.write_text("null", encoding="utf-8")
                 return None
-            if e.code == 429 and attempt == 2:
-                sys.exit("OpenAlex/Crossref daily limit reached. Set OPENALEX_API_KEY (free at "
-                         "openalex.org) or rerun tomorrow: finished requests are cached.")
+            if e.code == 429:
+                if host == "api.openalex.org" and e.headers.get("x-ratelimit-remaining") == "0":
+                    sys.exit(DAILY_LIMIT)
+                learn_gap(host, e.headers)
+                time.sleep(retry_after(e.headers, attempt))
+                continue
             time.sleep(2 * (attempt + 1))
         except Exception:
             time.sleep(2 * (attempt + 1))
+    if host == "api.openalex.org":
+        sys.exit("OpenAlex isn't answering. " + DAILY_LIMIT.split("\n", 1)[1])
+    if host not in NOTED:  # Crossref only adds citation counts and dates: carry on without them
+        NOTED.add(host)
+        print(f"  {host} is busy; some extra details are skipped this run (rerun later to fill them in)")
     return None
 
 
@@ -113,28 +160,64 @@ def crossref_date(msg: dict) -> str | None:
     return min(days) if days else None
 
 
+def fold(t: str) -> str:
+    """Lowercase without accents, so "Müller", "Muller" and "MÜLLER" match ("Mueller" doesn't).
+    Curly apostrophes count as straight ones: O’Brien is O'Brien."""
+    t = (t or "").replace("\u2019", "'").replace("\u2018", "'")
+    return "".join(c for c in unicodedata.normalize("NFKD", t) if not unicodedata.combining(c)).lower()
+
+
+def own_matcher(cfg: config.Config):
+    """True for an author record that is you: a whole-word name match, or your OpenAlex ID."""
+    names = [fold(n) for n in cfg.own_names if n.strip()]
+    rx = re.compile(r"\b(" + "|".join(map(re.escape, names)) + r")\b") if names else None
+    ids = {i.rsplit("/", 1)[-1].lower() for i in cfg.own_ids}
+    return lambda a: bool((rx and rx.search(fold(a["name"]))) or (a["id"] or "").rsplit("/", 1)[-1].lower() in ids)
+
+
 def norm(t: str) -> str:
     return re.sub(r"[^\w ]", "", (t or "").lower()).strip()
 
 
+def similarity(title: str, other: str) -> float:
+    """How alike a tab title and a catalogue title are, 0 to 1. Tab titles are often cut short,
+    so a long shared start counts as a match."""
+    a, b = norm(title), norm(other or "")
+    score = SequenceMatcher(None, a, b).ratio()
+    if len(a[:60]) >= 20 and b.startswith(a[:60]):
+        score = max(score, 0.9)
+    return score
+
+
+def crossref_title_doi(title: str) -> str | None:
+    """Crossref's free title search. Its records also carry translated titles."""
+    q = urllib.parse.quote(title[:250])
+    data = get_json(f"https://api.crossref.org/works?query.bibliographic={q}&rows=5&select=DOI,title")
+    best, score = None, 0.0
+    for item in (data or {}).get("message", {}).get("items", []):
+        for t in item.get("title") or []:
+            s = similarity(title, t)
+            if s > score:
+                best, score = item.get("DOI"), s
+    return best.lower() if best and score >= 0.85 else None
+
+
 def by_title(title: str) -> dict | None:
-    if len(title) < 25:
+    """Find a paper from its tab title. Costs: Crossref is free, and fetching one OpenAlex work
+    by DOI is free, so try that first. An OpenAlex search costs ten times a DOI batch from the
+    shared daily budget, so it runs only when Crossref doesn't know the title."""
+    if not harvest.lookup_title(title):
         return None
+    doi = crossref_title_doi(title)
+    if doi:
+        work = single(f"doi:{urllib.parse.quote(doi, safe='/:().-_;')}")
+        if work:
+            return work
     words = re.sub(r"[^\w\s-]", " ", title).split()
     q = urllib.parse.quote(" ".join(words)[:250])
     results = (get_json(f"{OA}/works?search={q}&per-page=5&select={SELECT}") or {}).get("results", [])
-    # Second attempt: exact title-word match on the first 12 words
-    q2 = urllib.parse.quote(" ".join(words[:12]))
-    results += (get_json(f"{OA}/works?filter=title.search:{q2}&per-page=5&select={SELECT}") or {}).get("results", [])
-    best, score = None, 0.0
-    for w in results:
-        s = SequenceMatcher(None, norm(title), norm(w.get("display_name", ""))).ratio()
-        # Page titles are often truncated: allow prefix matches
-        prefix = norm(title)[:60]
-        if len(prefix) >= 20 and norm(w.get("display_name", "")).startswith(prefix):
-            s = max(s, 0.9)
-        if s > score:
-            best, score = w, s
+    scored = [(similarity(title, w.get("display_name", "")), w) for w in results]
+    score, best = max(scored, key=lambda x: x[0], default=(0.0, None))
     return best if score >= 0.85 else None
 
 
@@ -190,7 +273,7 @@ def main(cfg: config.Config | None = None) -> None:
     cfg = cfg or config.load()
     CACHE = cfg.data_dir / "cache"
     CACHE.mkdir(parents=True, exist_ok=True)
-    rows = list(csv.DictReader((cfg.data_dir / "events.csv").open()))
+    rows = list(csv.DictReader((cfg.data_dir / "events.csv").open(encoding="utf-8", newline="")))
 
     # Group events by candidate key
     groups: dict[tuple[str, str], list[dict]] = defaultdict(list)
@@ -245,14 +328,14 @@ def main(cfg: config.Config | None = None) -> None:
         )
 
     # Flag your own papers. This check runs locally; your name is never sent anywhere.
-    own_name = re.compile(r"\b(" + "|".join(map(re.escape, cfg.own_names)) + r")\b", re.I) if cfg.own_names else None
-    own_ids = {i.rsplit("/", 1)[-1] for i in cfg.own_ids}
+    is_own = own_matcher(cfg)
     for p in papers.values():
-        p["own"] = any(
-            (own_name and own_name.search(a["name"])) or (a["id"] or "").lower().rsplit("/", 1)[-1] in own_ids
-            for a in p["authors"]
-        )
+        p["own"] = any(is_own(a) for a in p["authors"])
         p["events"].sort(key=lambda e: e["time"])
+    own = sum(p["own"] for p in papers.values())
+    if cfg.own_names and len(papers) >= 10 and own / len(papers) > 0.25:
+        print(f"  warning: {own} of {len(papers)} papers match your name {cfg.own_names}. If that's too many, "
+              "your surname may be common: use [you] openalex_ids instead.")
 
     # Crossref as a second source for citations and publication dates (OpenAlex can lag).
     # arXiv/DataCite DOIs aren't in Crossref.
@@ -270,7 +353,7 @@ def main(cfg: config.Config | None = None) -> None:
     out.write_text(json.dumps(
         {"papers": list(papers.values()), "institutions": inst, "unresolved": unresolved},
         indent=1,
-    ))
+    ), encoding="utf-8")
     own = sum(p["own"] for p in papers.values())
     print(f"{len(groups)} candidates -> {len(papers)} papers ({own} own, excluded later), "
           f"{len(unresolved)} unresolved, {len(inst)} institutions -> {out}")

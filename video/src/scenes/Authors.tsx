@@ -46,7 +46,7 @@ const TradingCard: React.FC = () => {
 						{a.initials}
 					</div>
 				</div>
-				<div style={{...cond(84, 800), fontStyle: 'normal', color: C.text, marginTop: 44, lineHeight: 0.95}}>{a.name}</div>
+				<div style={{...cond(84, 800), fontStyle: 'normal', color: C.text, marginTop: 44, lineHeight: 0.95}}><bdi>{a.name}</bdi></div>
 				<div style={{height: 2, background: 'rgba(255,255,255,0.18)', margin: '30px 0 22px'}} />
 				<div style={{display: 'flex', gap: 50}}>
 					<div>
@@ -109,7 +109,7 @@ export const Authors: React.FC = () => {
 							}}
 						>
 							<div style={{...body(34, 500), width: 30}}>{i + 2}</div>
-							<div style={{...wide(40, 800), flex: 1}}>{a.name}</div>
+							<div style={{...wide(40, 800), flex: 1}}><bdi>{a.name}</bdi></div>
 							<div style={{...body(28, 600), opacity: interpolate(frame, [70, 90], [0, 1], clamp)}}>{a.papers} papers</div>
 						</div>
 					);

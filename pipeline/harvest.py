@@ -11,6 +11,7 @@ Run: uv run python pipeline/harvest.py [--config config.toml]
 
 from __future__ import annotations
 
+import contextlib
 import csv
 import json
 import os
@@ -31,39 +32,37 @@ import config
 # ---------------------------------------------------------------------------
 # Where browsers keep their history. Chromium browsers share one format.
 
+# Relative to each OS's app-data folder (see app_dirs). Chromium browsers share one format.
 CHROMIUM = {
-    "chrome": {
-        "darwin": "~/Library/Application Support/Google/Chrome",
-        "linux": "~/.config/google-chrome",
-        "win32": "%LOCALAPPDATA%/Google/Chrome/User Data",
-    },
-    "chromium": {
-        "darwin": "~/Library/Application Support/Chromium",
-        "linux": "~/.config/chromium",
-        "win32": "%LOCALAPPDATA%/Chromium/User Data",
-    },
-    "edge": {
-        "darwin": "~/Library/Application Support/Microsoft Edge",
-        "linux": "~/.config/microsoft-edge",
-        "win32": "%LOCALAPPDATA%/Microsoft/Edge/User Data",
-    },
-    "brave": {
-        "darwin": "~/Library/Application Support/BraveSoftware/Brave-Browser",
-        "linux": "~/.config/BraveSoftware/Brave-Browser",
-        "win32": "%LOCALAPPDATA%/BraveSoftware/Brave-Browser/User Data",
-    },
-    "arc": {"darwin": "~/Library/Application Support/Arc/User Data"},
-    "vivaldi": {
-        "darwin": "~/Library/Application Support/Vivaldi",
-        "linux": "~/.config/vivaldi",
-        "win32": "%LOCALAPPDATA%/Vivaldi/User Data",
-    },
+    "chrome": {"darwin": "Google/Chrome", "linux": "google-chrome", "win32": "Google/Chrome/User Data"},
+    "chromium": {"darwin": "Chromium", "linux": "chromium", "win32": "Chromium/User Data"},
+    "edge": {"darwin": "Microsoft Edge", "linux": "microsoft-edge", "win32": "Microsoft/Edge/User Data"},
+    "brave": {"darwin": "BraveSoftware/Brave-Browser", "linux": "BraveSoftware/Brave-Browser",
+              "win32": "BraveSoftware/Brave-Browser/User Data"},
+    "arc": {"darwin": "Arc/User Data"},
+    "vivaldi": {"darwin": "Vivaldi", "linux": "vivaldi", "win32": "Vivaldi/User Data"},
 }
-FIREFOX = {
-    "darwin": "~/Library/Application Support/Firefox/Profiles",
-    "linux": "~/.mozilla/firefox",
-    "win32": "%APPDATA%/Mozilla/Firefox/Profiles",
-}
+
+
+def app_dirs() -> dict[str, list[Path]]:
+    """Where each OS keeps per-user app data (Linux snaps keep their own copy)."""
+    home = Path.home()
+    return {
+        "darwin": [home / "Library/Application Support"],
+        "linux": [Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config"), home / "snap/chromium/common"],
+        "win32": [Path(os.environ.get("LOCALAPPDATA") or home / "AppData/Local")],
+    }
+
+
+def firefox_dirs() -> list[Path]:
+    home = Path.home()
+    return {
+        "darwin": [home / "Library/Application Support/Firefox/Profiles"],
+        "linux": [home / ".mozilla/firefox", home / ".config/mozilla/firefox", home / "snap/firefox/common/.mozilla/firefox"],
+        "win32": [Path(os.environ.get("APPDATA") or home / "AppData/Roaming") / "Mozilla/Firefox/Profiles"],
+    }.get(sys.platform, [])
+
+
 WEBKIT_EPOCH = 11644473600  # seconds between 1601-01-01 (Chromium's epoch) and 1970-01-01
 
 # ---------------------------------------------------------------------------
@@ -79,8 +78,7 @@ EXCLUDE_HOSTS = [
 ]
 EXCLUDE_PATH = re.compile(r"/(review|reviewer|submission|login|signin|oauth|authorize)\b", re.I)
 
-# Journal sites where a page with no ID in the URL is still one paper, so the
-# page title is worth a title search. The value is the article path pattern.
+# Journal pages with no ID in the URL, known to be one paper per page
 TITLE_HOSTS = {
     "academic.oup.com": r"/article",
     "bjsm.bmj.com": r"/content/\d+",
@@ -94,12 +92,92 @@ TITLE_HOSTS = {
     "journals.sagepub.com": r"/doi/",
     "onlinelibrary.wiley.com": r"/doi/",
     "link.springer.com": r"/(article|chapter)/",
-    "www.mdpi.com": r"/\d{4}-\d{4}/\d+/\d+/\d+",
+    "www.mdpi.com": r"/\d{4}-\d{3}[\dX]/\d+/\d+/\d+",
     "journals.plos.org": r"/article",
     "www.nature.com": r"/articles/",
     "europepmc.org": r"/article/",
     "papers.ssrn.com": r"abstract",
+    # field-specific indexes and preprint servers
+    "ideas.repec.org": r"^/[abchp]/",
+    "econpapers.repec.org": r"/(RePEc:|article/|paper/|bookchap/)",
+    "zbmath.org": r"^/(\d+|\?q=an:)",
+    "inspirehep.net": r"^/literature/\d+",
+    "osf.io": r"^/(preprints/[a-z]+/)?[a-z0-9]{5}(/|$)",
+    "jglobal.jst.go.jp": r"^/(detail|public/\d+|en/detail)",
+    "cds.cern.ch": r"^/record/\d+",
+    "dergipark.org.tr": r"/(download/article-file|pub/[^/]+/(issue|article))",
+    "doaj.org": r"^/article/[0-9a-f]{20,}",
 }
+
+# Every other site: pages with no identifier in the URL can still be one paper; then the tab title is
+# looked up by title. Rather than list every journal in the world, use two signals:
+# a scholarly-looking site AND an article-looking path. The title match in
+# resolve.py (85% similar) stops a stray news page from becoming a paper.
+SCHOLARLY_HOST = re.compile(
+    r"journal|revista|revue|zeitschrift|ojs|repositor|dspace|eprint|digitalcommons|scholar|librar|"
+    r"\.edu(\.|$)|\.ac\.|univ|academ|acta|pubs?\.|publish|press|scielo|cnki|cqvip|jst\.go|nii\.ac|"
+    r"kci\.go|airiti|kstudy|cyberleninka|elibrary|hal\.|archives-ouvertes|muse\.jhu|jstor|ieee|acm\.org|"
+    r"sciencedirect|springer|wiley|tandfonline|sagepub|cambridge\.org|oup\.com|mdpi|frontiersin|plos|"
+    r"hindawi|dovepress|biorxiv|medrxiv|osf\.io|ssrn|repec|nber|semanticscholar|researchgate|europepmc|"
+    r"openreview|aclanthology|proceedings|thecvf|neurips|pmlr|bmj|nejm|thelancet|jamanetwork|cell\.com|"
+    r"nature\.com|science\.org|pnas|annualreviews|iop\.org|aps\.org|rsc\.org|acs\.org|degruyter|brill|"
+    r"karger|thieme|liebertpub|emerald|igi-global|worldscientific|ingentaconnect|bioone|ahajournals|"
+    r"physiology\.org|humankinetics|lww\.com|ovid|ebsco|proquest|zenodo|figshare|peerj|elifesciences|"
+    r"f1000|cureus|biomedcentral|scirp|ajol|redalyc|dialnet|persee|cairn|erudit|openedition|core\.ac|"
+    r"publications?\.|bepress|commons|scholarworks|scholarship|(^|[.-])(lib|bib)\w*\.|adsabs|inspirehep|"
+    r"thaijo|garuda|neliti|sinta|jstage|j-stage|koreascience|dbpia|riss\.kr|ndl\.go|mathnet",
+    re.I,
+)
+ARTICLE_PATH = re.compile(
+    r"/(articles?|papers?|publications?|records?|items?|details?|abstracts?|abs|full|fulltext|doi|content|"
+    r"documents?|stable|handle|bitstream|download|view|chapters?|pdf|preprints?|eprints?|kcms|naid|theses|"
+    r"thesis|qk|a)[/._-][^/]|arti(cle)?_?view|view_?arti(cle)?|viewcontent|viewfile|getfile|getft|"
+    r"bwmeta1\.element|/[a-z0-9]+-\d{8}(v\d+)?(/|$|\.)|\.pdf$|/pdf$|-fulltext-article-|/hal-\d+",
+    re.I,
+)
+NOT_ARTICLE = re.compile(
+    r"/(news|events?|blog|stories|search|login|signin|account|cart|subscribe|toc|issues?|about|authors?|"
+    r"submit|submissions|guides?|people|staff|profiles?|courses?|calendar|library-services|d2l|webapps|"
+    r"moodle|mod|ultra|portal|publish(ing)?|create|new|edit|upload|settings|help|support|faq|polic(y|ies)|"
+    r"guidelines|careers|jobs)(/|$)|overview|configurable|cookie",
+    re.I,
+)
+# University systems that are not reading: course sites, mail, sign-in, portals
+NOT_SCHOLARLY_HOST = re.compile(
+    r"^(lms|canvas|moodle|blackboard|learn|d2l|brightspace|echo360|mail|webmail|outlook|portal|intranet|"
+    r"my|sso|login|auth|idp|calendar|timetable|students?|staff|apply|admissions|events|news|shop|store|"
+    r"polic(y|ies)|help|support|docs|alumni|search|discover|primo|catalog(ue)?|ebookcentral|careers|jobs|giving)[.-]",
+    re.I,
+)
+# Open Journal Systems, used by tens of thousands of journals on their own domains
+OJS_PATH = re.compile(r"/index\.php/[^/]+/(article|preprint|catalog)/(view|download|viewFile)/\d+", re.I)
+# Digital Commons (/collection/123) and EPrints (/12345/) repositories
+REPO_HOST = re.compile(r"digitalcommons|scholarworks|scholars?\.|bepress|scholarship|commons|repositor|eprints", re.I)
+REPO_PATH = re.compile(r"^/([\w-]+/){1,2}\d+/?$|^/\d+/?$")
+# Persistent-link services that always point at one document
+PID_HOSTS = {"hdl.handle.net", "urn.kb.se", "nbn-resolving.org", "nbn-resolving.de", "id.nii.ac.jp"}
+
+# Scripts written without spaces between words (Chinese, Japanese, Thai...)
+NO_SPACES = re.compile(r"[\u0E00-\u0E7F\u3040-\u30FF\u3400-\u9FFF\uF900-\uFAFF]")
+
+
+def lookup_title(t: str) -> bool:
+    """Is a tab title specific enough to find one paper by? Three words and 25 characters,
+    or eight characters in a script written without spaces."""
+    return len(NO_SPACES.findall(t)) >= 8 or (len(t.split()) >= 3 and len(t) >= 25)
+
+
+def article_page(host: str, path: str) -> bool:
+    pat = TITLE_HOSTS.get(host)
+    if pat:
+        return bool(re.search(pat, path))
+    if host in PID_HOSTS or OJS_PATH.search(path) or (host == "openreview.net" and path in ("/forum", "/pdf")):
+        return True
+    if REPO_HOST.search(host) and REPO_PATH.match(path) and not NOT_SCHOLARLY_HOST.match(host):
+        return True
+    return bool(SCHOLARLY_HOST.search(host) and not NOT_SCHOLARLY_HOST.match(host)
+                and ARTICLE_PATH.search(path) and not NOT_ARTICLE.search(path))
+
 
 DOI_RE = re.compile(r"\b(10\.\d{4,9}/[^\s?#&\"'<>]+)", re.I)
 HK_DOI_RE = re.compile(r"article-(10\.\d{4,9})-([a-z]+\.\d{4}-\d{4})", re.I)  # Human Kinetics URLs
@@ -157,6 +235,9 @@ def clean_doi(doi: str) -> str:
         if new == doi:
             break
         doi = new
+    # bioRxiv/medRxiv: 10.1101/2020.01.01.123456v2 -> drop the version
+    if doi.startswith("10.1101/"):
+        doi = re.sub(r"v\d+$", "", doi, flags=re.I)
     # OUP style ".../10.1093/sleep/zsad214/7252208": drop the trailing numeric page id
     if doi.startswith("10.1093/"):
         parts = doi.split("/")
@@ -202,10 +283,31 @@ def extract(url: str, rules: Rules = Rules()) -> tuple[str, str, str] | None:
             return host, "pmid", m.group(1)
     if "pmid" in qs:
         return host, "pmid", qs["pmid"][0]
-    if host == "arxiv.org":
-        m = re.search(r"/(?:abs|pdf|html)/(\d{4}\.\d{4,5})", path)
+    if host in ("arxiv.org", "export.arxiv.org"):
+        m = re.search(r"/(?:abs|pdf|html)/(\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?/\d{7})", path)
         if m:
-            return host, "doi", f"10.48550/arxiv.{m.group(1)}"
+            return host, "doi", f"10.48550/arxiv.{m.group(1)}".lower()
+    if host.endswith("ncbi.nlm.nih.gov"):
+        m = re.match(r"^/pubmed/(\d{6,9})/?$", path)  # old-style PubMed links
+        if m:
+            return host, "pmid", m.group(1)
+    if host == "europepmc.org":
+        m = re.search(r"/(?:article|abstract)/(?:MED|med)/(\d+)", path)
+        if m:
+            return host, "pmid", m.group(1)
+        m = re.search(r"/(?:article/PMC/)?(PMC\d+)", path, re.I)
+        if m:
+            return host, "pmcid", m.group(1).upper()
+    derived = [  # sites whose URLs carry the DOI in another form
+        ("elifesciences.org", r"^/articles/(\d+)", "10.7554/elife.{}"),
+        ("www.nber.org", r"^/(?:papers|system/files/working_papers)/(w\d+)", "10.3386/{}"),
+        ("aclanthology.org", r"^/(\d{4}\.[a-z-]+\.\d+|[A-Z]\d{2}-\d{4})", "10.18653/v1/{}"),
+        ("pubs.rsc.org", r"/articlelanding/\d{4}/[a-z]+/([a-z]\d[a-z0-9]{5,})", "10.1039/{}"),
+    ]
+    for site, rx, fmt in derived:
+        m = re.search(rx, path, re.I) if host == site else None
+        if m:
+            return host, "doi", fmt.format(m.group(1)).lower()
     if host == "www.nature.com":
         m = re.search(r"/articles/([a-z0-9.-]+?)(?:\.pdf)?$", path)
         if m:
@@ -214,8 +316,16 @@ def extract(url: str, rules: Rules = Rules()) -> tuple[str, str, str] | None:
         m = re.search(r"/pii/(S?[0-9X][0-9A-Z]{14,16})", path, re.I)
         if m:
             return host, "pii", m.group(1).upper()
-    pat = TITLE_HOSTS.get(host)
-    if pat and re.search(pat, path):
+    if host == "pdf.sciencedirectassets.com":
+        m = re.search(r"/1-s2\.0-(S?[0-9X][0-9A-Z]{14,16})/main\.pdf", path, re.I)
+        if m:
+            return host, "pii", m.group(1).upper()
+    if host.endswith(("cell.com", "thelancet.com")):  # Elsevier PII written as S0092-8674(06)00976-7
+        m = re.search(r"PII(S\d{4}-\d{3}[\dX]\(\d{2}\)\d{5}-[\dX])", path, re.I) or \
+            re.search(r"/(S\d{4}-\d{3}[\dX]\(\d{2}\)\d{5}-[\dX])", path, re.I)
+        if m:
+            return host, "pii", re.sub(r"[-()]", "", m.group(1)).upper()
+    if article_page(host, path):
         return host, "title", ""
     return None
 
@@ -224,13 +334,16 @@ TITLE_JUNK = re.compile(
     r"(\s*[|\-–—:]\s*(Request PDF|PDF|ResearchGate|Semantic Scholar|ScienceDirect|"
     r"PubMed|PMC|Taylor & Francis Online|SAGE Journals|Wiley Online Library|"
     r"SpringerLink|Springer|Nature|Oxford Academic|British Journal of Sports Medicine|"
-    r"Human Kinetics|SportRxiv|MDPI|Frontiers|PLOS ONE|Europe PMC|SSRN)\b.*$)|"
+    r"Human Kinetics|SportRxiv|MDPI|Frontiers|PLOS ONE|Europe PMC|SSRN|IEEE Xplore|IEEE Journals.*|"
+    r"ACM Digital Library|Cambridge Core|JSTOR|Project MUSE|OpenReview|bioRxiv|medRxiv|arXiv|HAL|SciELO.*)\b.*$)|"
+    r"\s+on JSTOR$|^Item - |(\s+-\s+[^-]+)?\s+-\s+Figshare$|"
     r"^\((PDF)\)\s*|^\[PDF\]\s*|^\d{3,5}\s+(?=[A-Z])",
     re.I,
 )
 BAD_TITLE = re.compile(
     r"^(just a moment|library authentication|loading|403 forbidden|access denied|error\b|"
-    r"attention required|redirecting|sign in|log in|untitled|\d+_\d+_.*esm)",
+    r"attention required|redirecting|sign in|log in|untitled|\d+_\d+_.*esm|unsubscribe|human verification|"
+    r"pii:|\S+\.(pdf|docx?|pptx?|xlsx?|xml|html?)$|proquest ebook central)",
     re.I,
 )
 
@@ -255,6 +368,8 @@ def event(source: str, ts: datetime, url: str, title: str, seconds: float, rules
     if not hit:
         return None
     host, id_type, id_value = hit
+    if id_type == "title" and not lookup_title(clean_title(title)):
+        return None  # no ID and no usable title ("PROSPERO", "merrill23b.pdf"): nothing to look up
     return dict(source=source, time=ts.astimezone().isoformat(), host=host, id_type=id_type, id_value=id_value,
                 title=clean_title(title), seconds=round(seconds or 0), url=url[:300])
 
@@ -265,21 +380,19 @@ def find_histories(cfg: config.Config) -> list[tuple[str, Path]]:
     found = []
     for name in names:
         if name == "firefox":
-            base = FIREFOX.get(sys.platform)
-            if base:
-                for db in sorted(Path(os.path.expandvars(os.path.expanduser(base))).glob("*/places.sqlite")):
+            for base in firefox_dirs():
+                for db in sorted(base.glob("*/places.sqlite")):
                     found.append((f"firefox:{db.parent.name}", db))
             continue
         if name not in CHROMIUM:
             print(f"  unknown browser {name!r}; known: {', '.join([*CHROMIUM, 'firefox'])}")
             continue
-        base = CHROMIUM[name].get(sys.platform)
-        if not base:
-            continue
-        root = Path(os.path.expandvars(os.path.expanduser(base)))
-        for profile in [root / "Default", *sorted(root.glob("Profile *"))]:
-            if (profile / "History").exists():
-                found.append((f"{name}:{profile.name}", profile / "History"))
+        rel = CHROMIUM[name].get(sys.platform)
+        for base in app_dirs().get(sys.platform, []) if rel else []:
+            root = base / rel
+            for profile in [root / "Default", *sorted(root.glob("Profile *"))]:
+                if (profile / "History").exists():
+                    found.append((f"{name}:{profile.name}", profile / "History"))
     found += [(f"file:{p.name}", p) for p in cfg.history_files]
     return found
 
@@ -287,38 +400,47 @@ def find_histories(cfg: config.Config) -> list[tuple[str, Path]]:
 def history_events(label: str, db: Path, start: datetime, end: datetime, rules: Rules) -> list[dict]:
     """Read one Chromium History or Firefox places.sqlite file (copied first: browsers lock it)."""
     rows = []
-    with tempfile.TemporaryDirectory() as td:
+    # Windows can't delete a file that is still open, so close the copy before the folder goes
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
         tmp = Path(td) / db.name
-        shutil.copy2(db, tmp)
-        wal = db.with_name(db.name + "-wal")
-        if wal.exists():
-            shutil.copy2(wal, tmp.with_name(tmp.name + "-wal"))
-        con = sqlite3.connect(tmp)
-        tables = {r[0] for r in con.execute("select name from sqlite_master where type = 'table'")}
-        if "moz_places" in tables:  # Firefox: microseconds since 1970, no visit duration
-            q = """select v.visit_date, 0, p.url, p.title from moz_historyvisits v
-                   join moz_places p on p.id = v.place_id
-                   where v.visit_date >= ? and v.visit_date < ? order by v.visit_date"""
-            lo, hi, offset = int(start.timestamp() * 1e6), int(end.timestamp() * 1e6), 0
-        else:  # Chromium: microseconds since 1601
-            q = """select v.visit_time, v.visit_duration, u.url, u.title from visits v
-                   join urls u on u.id = v.url
-                   where v.visit_time >= ? and v.visit_time < ? order by v.visit_time"""
-            lo = int((start.timestamp() + WEBKIT_EPOCH) * 1e6)
-            hi = int((end.timestamp() + WEBKIT_EPOCH) * 1e6)
-            offset = WEBKIT_EPOCH
-        for t, dur, url, title in con.execute(q, (lo, hi)):
-            ts = datetime.fromtimestamp(t / 1e6 - offset, tz=timezone.utc)
-            e = event(label, ts, url, title, (dur or 0) / 1e6, rules)
-            if e:
-                rows.append(e)
-        con.close()
+        try:
+            shutil.copy2(db, tmp)
+            wal = db.with_name(db.name + "-wal")
+            if wal.exists():
+                shutil.copy2(wal, tmp.with_name(tmp.name + "-wal"))
+        except PermissionError:
+            # Windows won't let anyone read the file while the browser has it open
+            print(f"  {label}: can't read the history file while the browser is open. Quit it and run again.")
+            return []
+        with contextlib.closing(sqlite3.connect(tmp)) as con:
+            try:
+                tables = {r[0] for r in con.execute("select name from sqlite_master where type = 'table'")}
+            except sqlite3.DatabaseError:
+                print(f"  {label}: {db} isn't a history database I can read, skipping it")
+                return []
+            if "moz_places" in tables:  # Firefox: microseconds since 1970, no visit duration
+                q = """select v.visit_date, 0, p.url, p.title from moz_historyvisits v
+                       join moz_places p on p.id = v.place_id
+                       where v.visit_date >= ? and v.visit_date < ? order by v.visit_date"""
+                lo, hi, offset = int(start.timestamp() * 1e6), int(end.timestamp() * 1e6), 0
+            else:  # Chromium: microseconds since 1601
+                q = """select v.visit_time, v.visit_duration, u.url, u.title from visits v
+                       join urls u on u.id = v.url
+                       where v.visit_time >= ? and v.visit_time < ? order by v.visit_time"""
+                lo = int((start.timestamp() + WEBKIT_EPOCH) * 1e6)
+                hi = int((end.timestamp() + WEBKIT_EPOCH) * 1e6)
+                offset = WEBKIT_EPOCH
+            for t, dur, url, title in con.execute(q, (lo, hi)):
+                ts = datetime.fromtimestamp(t / 1e6 - offset, tz=timezone.utc)
+                e = event(label, ts, url, title, (dur or 0) / 1e6, rules)
+                if e:
+                    rows.append(e)
     return rows
 
 
 def takeout_events(path: Path, start: datetime, end: datetime, rules: Rules) -> list[dict]:
     """Google Takeout: Chrome/BrowserHistory.json or My Activity (Chrome) MyActivity.json."""
-    data = json.loads(path.read_text())
+    data = json.loads(path.read_text(encoding="utf-8"))
     items = data.get("Browser History", []) if isinstance(data, dict) else data
     rows = []
     for it in items:
@@ -438,7 +560,7 @@ def main(cfg: config.Config | None = None) -> None:
     if not rows:
         sys.exit(f"No paper visits found for {cfg.year}. Check [sources] in {cfg.source}.")
     out.parent.mkdir(parents=True, exist_ok=True)
-    with out.open("w", newline="") as fh:
+    with out.open("w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)

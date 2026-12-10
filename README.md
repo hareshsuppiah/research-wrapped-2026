@@ -1,49 +1,114 @@
 # Research Wrapped
 
-![Five cards from the demo video: title, top authors, top papers, a globe of countries, and the summary card](docs/preview.jpg)
+![The title, top authors, top papers, globe and summary cards from the demo video](docs/preview.jpg)
 
-Every December your music app tells you what you listened to. I wanted the same thing for the research papers I read, so I built it.
+Every December your music app shows you what you listened to. I wanted the same thing for the research papers I read, so I built it.
 
-Research Wrapped reads your browser history on your own machine, picks out the visits that were research papers, looks each paper up in [OpenAlex](https://openalex.org) (an open catalogue of scholarly works), and renders a 68-second vertical video (1080 × 1920) in the style of a year-end Wrapped story. It shows your top papers, top authors, reading genres, the countries your reading came from, your oldest and most-cited reads and a reading personality.
+Research Wrapped scans your browser history on your own computer, picks out the visits that were research papers, looks each one up in [OpenAlex](https://openalex.org) (a free, open catalogue of scholarly works) and makes a 68-second vertical video for Instagram, TikTok or LinkedIn. It shows your top papers, top authors, reading genres, the countries your reading came from, your oldest and most-cited reads and your reading personality.
 
-The whole thing is about 1,000 lines of Python and 1,200 lines of TypeScript (React). It needs no accounts, keys or servers.
+I've tested it on papers from all 26 OpenAlex fields, from Arts and Humanities to Veterinary. There's no account, key or server to set up, and your history stays on your computer.
 
-## Quick start
+## Make yours
 
-You need [uv](https://docs.astral.sh/uv/) for the Python side and [Node.js](https://nodejs.org) 20 or later for the video. I've tested it on macOS. The Linux and Windows browser paths are in the code but untested.
+You don't need coding skills. You'll copy and paste a few commands, and I give you each one below. The first run takes about 20 minutes, mostly waiting for downloads.
 
-To see the demo video first:
+I built this on a Mac. I've covered Windows with automated tests, but I haven't tried it on a real Windows PC yet, so if something breaks there, please [open an issue](https://github.com/hareshsuppiah/research-wrapped-2026/issues).
 
-```bash
-git clone https://github.com/hareshsuppiah/research-wrapped-2026
-cd research-wrapped-2026/video
-npm install
-npm run dev        # opens Remotion Studio in your browser, using the demo data
+### 1. Download this project
+
+At the top of this page, click the green **Code** button, then **Download ZIP**. Unzip it: on a Mac, double-click the ZIP file; on Windows, right-click it and choose **Extract All** (opening it with a double-click only shows a preview, and the commands below won't work from there). You get a folder called `research-wrapped-2026-main`. Move it somewhere easy to find, such as Documents.
+
+### 2. Install two free tools
+
+**uv** runs the part that reads your history and looks up papers. It installs Python for you.
+
+- **Mac:** open **Terminal** (press Cmd + Space, type `Terminal`, press Enter). Paste this line and press Enter:
+
+  ```
+  curl -LsSf https://astral.sh/uv/install.sh | sh
+  ```
+
+- **Windows:** open **PowerShell** (click Start, type `PowerShell`, press Enter). Paste this line and press Enter:
+
+  ```
+  powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+  ```
+
+**Node.js** makes the video. Go to [nodejs.org](https://nodejs.org), download the version marked **LTS** and run the installer, clicking through with the default options.
+
+Then close Terminal or PowerShell and open it again, so it finds the new tools.
+
+### 3. Open the project folder in Terminal or PowerShell
+
+- **Mac:** in Terminal, type `cd` followed by a space. Drag the `research-wrapped-2026-main` folder from Finder onto the Terminal window. Its location will appear after `cd`. Press Enter.
+- **Windows:** open the `research-wrapped-2026-main` folder in File Explorer. Click the address bar at the top, type `powershell` and press Enter. A PowerShell window opens in that folder.
+
+### 4. Close your browser (Windows)
+
+On Windows, a browser locks its history file while it's open. Quit Chrome, Edge or Brave completely, including any icon in the system tray near the clock. On a Mac you can leave your browser open.
+
+### 5. Run it
+
+Paste this and press Enter:
+
+```
+uv run python wrapped.py
 ```
 
-To make your own:
+The first time, it asks for your surname so it can leave out the papers you wrote. Type it the way it appears on your papers and press Enter.
 
-1. Copy the settings file and add your name, so your own papers are left out:
+Then it works through three stages, showing what it's doing on screen:
 
-   ```bash
-   cp config.example.toml config.toml
+1. It reads your browser history and finds the papers. This takes a few seconds.
+2. It looks each paper up in OpenAlex and Crossref. This takes a few minutes the first time, because Crossref answers one request a second.
+3. It makes the video. The first time, it downloads the video tools (about 500 MB), then renders. This takes a few minutes.
+
+When it finishes, your video is in the `out` folder inside the project folder: `out/research-wrapped.mp4`.
+
+### 6. Check it before you post
+
+Open `data/review.csv` in Excel or Numbers. It lists every paper the video counted, ranked by how many days you opened it.
+
+If there's a paper you don't want in a public post, copy its DOI from the list. Open `config.toml` (in the project folder) in TextEdit or Notepad. Put the DOI in quotes inside the square brackets after `exclude =`, for example `exclude = ["10.1038/nature14539"]`, and save. Then run `uv run python wrapped.py` again. The second run is much faster, because every lookup is saved.
+
+Peer review and journal submission sites are always left out, because manuscripts under review are confidential.
+
+## If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| `uv: command not found` or `'uv' is not recognized` | Close Terminal or PowerShell, open it again and go back to step 3. If that doesn't help, repeat step 2. |
+| `Node.js isn't installed` | Install Node.js (step 2), then close and reopen the window. |
+| `can't read the history file while the browser is open` | Quit the browser completely (step 4) and run it again. |
+| `No paper visits found` | Check `year` in `config.toml`. If you read in a browser other than Chrome, Edge, Brave, Arc, Vivaldi or Firefox, see the limits below. |
+| The video only covers the last few months | Browsers only keep about 90 days of history. See the next section. |
+| `free daily budget for your network is used up` | Run it again after midnight UTC (that's when OpenAlex resets), or get a free key (see [Do I need an OpenAlex account?](#do-i-need-an-openalex-account)). Finished lookups are saved, so it carries on where it stopped. |
+
+## Going back further than three months
+
+Browsers delete history older than about 90 days, so a run in December misses most of the year. If you use Chrome with sync turned on, Google may have more:
+
+1. Go to [takeout.google.com](https://takeout.google.com), click **Deselect all**, tick **Chrome** and click through to **Create export**.
+2. When the email arrives, download the ZIP and unzip it. Inside is `Takeout/Chrome/BrowserHistory.json`.
+3. Open `config.toml` and list the file after `takeout_files =`, for example:
+
+   ```toml
+   takeout_files = ["~/Downloads/Takeout/Chrome/BrowserHistory.json"]
    ```
 
-2. Run the pipeline. It reads your browser history, looks the papers up and writes the numbers the video shows:
+   Use forward slashes `/`, even on Windows. `~` means your home folder.
 
-   ```bash
-   uv run python pipeline/run.py
-   ```
+4. Run `uv run python wrapped.py` again.
 
-3. Open `data/review.csv` and read the list. Anything you don't want in a public post goes in `[privacy] exclude` in `config.toml`. Then rerun the pipeline. It's fast the second time, because every API response is cached.
+A **My Activity** export (tick **My Activity** instead of Chrome, and choose JSON format) works too, and may go back further, depending on your account's activity settings.
 
-4. Render:
+## Do I need an OpenAlex account?
 
-   ```bash
-   cd video
-   npm run dev        # preview
-   npm run render     # writes out/research-wrapped.mp4 at the repo root
-   ```
+No. Lookups are anonymous. There's no account or key built in, and you don't need to sign up.
+
+Without a key, OpenAlex gives each network a small free budget every day, shared by everyone on that connection. Most papers cost next to nothing: a page with a DOI is looked up in batches of 40, and a single paper fetched by its DOI or PubMed ID is free. Pages with only a title are the expensive kind, because an OpenAlex title search costs ten times a batch. So titles go to Crossref first, which is free, and OpenAlex searches only the titles Crossref doesn't know. The free budget covers about 100 of those searches a day. Every answer is saved in `data/cache`, so the same lookup never counts twice.
+
+If you read a lot, or you're on a network with several users (a university, say), you can get a free key from [openalex.org](https://openalex.org) and set it as an environment variable called `OPENALEX_API_KEY`. A key gives you ten times the free budget, just for you. You can also set `OPENALEX_MAILTO` to your email address. That's optional and tells OpenAlex who to contact if something goes wrong.
 
 ## How it works
 
@@ -54,7 +119,7 @@ DOI list (CSV)            │                                   ▲
 ~/Downloads PDFs (macOS) ─┘                          OpenAlex + Crossref
 ```
 
-There are three Python steps and a video. Each step reads the previous step's file, so you can stop anywhere, look at the file and rerun only what you changed. `pipeline/run.py` runs all three.
+There are three Python steps and a video step. Each step reads the previous step's file, so you can stop anywhere, look at the file and rerun only what you changed. `wrapped.py` runs them all; `pipeline/run.py` runs only the three Python steps.
 
 ### 1. Harvest: which visits were papers? (`pipeline/harvest.py`)
 
@@ -62,14 +127,14 @@ Browsers keep history in a SQLite database. Chrome, Edge, Brave, Arc and Vivaldi
 
 Most of the work is in `extract(url)`, which decides whether a URL is a paper and, if so, which paper:
 
-- **A DOI in the URL** (`10.xxxx/...`). This covers most publishers. `clean_doi()` strips what publishers add after it: `/full`, `/pdf`, `.pdf`, LWW's `~title-slug`, supplement paths and Oxford's trailing page numbers.
-- **Other identifiers.** arXiv IDs become DataCite DOIs. The script also reads PubMed IDs, PubMed Central IDs, Nature article IDs and ScienceDirect PIIs.
+- **A DOI in the URL** (`10.xxxx/...`). This covers most publishers. `clean_doi()` strips what publishers add after it: `/full`, `/pdf`, `.pdf`, LWW's `~title-slug`, bioRxiv's `v2`, supplement paths and Oxford's trailing page numbers.
+- **Other identifiers.** PubMed and PubMed Central IDs (also through Europe PMC), Nature article IDs and Elsevier PIIs (ScienceDirect, Cell, The Lancet). arXiv IDs, old and new, become DataCite DOIs. eLife, NBER, ACL Anthology and RSC article numbers become their DOIs.
 - **Library proxies.** `www-sciencedirect-com.ezproxy.uni.edu` becomes `www.sciencedirect.com` again.
-- **The page title, as a last resort.** On known journal sites, an article page with no identifier in its URL is still one paper. The script keeps the tab title and strips the `| Journal Name` suffix.
+- **The tab title, when the URL has no identifier.** Many article pages carry no ID in the URL: JSTOR, IEEE Xplore, Project MUSE, university repositories, and the tens of thousands of journals that run on Open Journal Systems. A page counts when the site looks scholarly (a journal, repository, publisher or academic domain) and the path looks like one article (`/article/`, `/record/`, `/handle/`, a PDF). The script keeps the tab title and strips the `| Journal Name` suffix. It only looks a title up if it's specific enough: three words and 25 characters, or eight characters in Chinese, Japanese or Thai, which don't put spaces between words.
 
-Some sites are never counted. Peer review and submission systems are always excluded, because manuscripts under review are confidential. So are sign-in pages, ORCID and Google Scholar searches.
+Some sites are never counted. Peer review and submission systems are always excluded, because manuscripts under review are confidential. So are sign-in pages, ORCID, Google Scholar searches, course sites, news pages and university portals.
 
-Opening one paper often logs several history entries: the doi.org redirect, the publisher page, the PDF. Those, and visits that appear in two sources (your local history and a Takeout export), are merged into one event per paper per minute.
+Opening one paper often logs several history entries: the doi.org redirect, the publisher page, the PDF. The script merges them into one event per paper per minute, along with visits that appear in two sources (your local history and a Takeout export).
 
 The output is `data/events.csv`, one row per paper visit:
 
@@ -84,13 +149,13 @@ Visits are grouped by identifier, then looked up:
 
 - DOIs go to OpenAlex in batches of 40 per request.
 - PubMed and PubMed Central IDs are looked up one at a time.
-- ScienceDirect PIIs are tried through Crossref. Crossref often doesn't know them, so most of these papers are found by title instead.
-- Titles go to OpenAlex search. A result counts only if it is at least 85% similar to the tab title, or starts with the same 20 or more characters (tab titles are often cut short).
+- PIIs are tried through Crossref. Crossref often doesn't know them, so most of these papers are found by title instead.
+- Titles go to Crossref's title search first, because it's free and its records include translated titles. A match is then fetched from OpenAlex by its DOI, which is also free. Only titles Crossref doesn't know go to OpenAlex search, which uses the daily budget. Either way, a result counts only if it is at least 85% similar to the tab title, or starts with the same 20 or more characters (tab titles are often cut short).
 - Anything that fails by identifier gets a second try by title.
 
 Each match gives the full record: authors, their institutions and countries, journal, publication date, topics and citation count. Visits to the same paper through different URLs merge on the OpenAlex ID. Crossref supplies a second citation count, because OpenAlex can lag behind. Institutions are fetched with their coordinates for the globe.
 
-Your own papers are flagged here, by matching author names from your config on your machine. Your name is never sent anywhere.
+Your own papers are flagged on your computer, by matching against the author names in your settings. Your name is never sent anywhere. The match ignores accents and case, so `Müller` also finds `MULLER`, but it doesn't guess spellings: `Mueller` is a different name.
 
 Every response is cached in `data/cache/`, keyed by URL, so reruns are free and work offline.
 
@@ -104,15 +169,17 @@ This step turns `papers.json` into `video/src/data/wrapped.json`. Every number h
 | Visits and days | Paper visits after merging repeats, and the number of distinct days with at least one |
 | Fields | Distinct OpenAlex fields (for example Medicine, Computer Science) |
 | Genres | Up to five, from regex rules in `[genres]`, or your top OpenAlex subfields if you leave it empty. Everything else is "Side Quests". |
-| Top authors | Most distinct papers read |
+| Top authors | Most distinct papers read. Papers with more than 50 authors are skipped here, so a physics consortium doesn't fill the card. |
 | Top paper | Most distinct days you opened it |
 | Time span | Newest publication year minus oldest. The card names your oldest read and your freshest: the paper you opened soonest after it came out. "Came out" is the earliest full date in OpenAlex or Crossref, usually the online-first date. OpenAlex uses 1 January when it only knows the year, so that date counts only if Crossref agrees. |
 | Countries | Countries of the authors' institutions |
 | Most-cited read | The journal article or review with the highest citation count (the higher of OpenAlex and Crossref) |
 | Hidden gems | Journal articles and reviews at least two years old with fewer than 10 citations. Conference abstracts and new papers are left out, because they haven't had time to be cited. |
-| Personality | One of five, chosen by simple thresholds in `main()`: Deep Diver, Time Traveller, Cross-Pollinator, Early Adopter or Curator |
+| Personality | One of five (Deep Diver, Time Traveller, Cross-Pollinator, Early Adopter or Curator), chosen by simple thresholds in `main()` |
 
 Papers from `hide_institutions` count in the totals but never appear by name, so every card that names a paper or author picks from the rest. A card with nothing to show (no hidden gems, say) is left out of the video, and the wording adapts to small numbers.
+
+Before writing anything, `pipeline/checks.py` checks the numbers against each other: the genre counts add up to the paper total, nothing hidden is named on a card, the oldest paper really is the oldest, no paper was opened before it came out, and so on. Any problem is printed.
 
 It also writes `data/review.csv`, your full reading list ranked by days, for a check by eye before you post.
 
@@ -122,11 +189,13 @@ The video is a [Remotion](https://www.remotion.dev) project: each card is a Reac
 
 The moving backgrounds are a WebGL fragment shader (`Contours.tsx`): layered simplex noise drawn as contour lines with grain and an iridescent colour shift. On most cards a mask keeps the area behind the text dark, so it stays readable. The field pulses every 15 frames, which is one beat at 120 BPM and 30 fps, and every card and transition length is a multiple of 15. If you add a 120 BPM track, the cuts land on the beat.
 
-The typeface is [Archivo](https://fonts.google.com/specimen/Archivo), a variable font with a width axis. The cards use it extra wide for headings and condensed italic for the wordmark.
+The typeface is [Archivo](https://fonts.google.com/specimen/Archivo), a variable font with a width axis. The cards use it extra wide for headings and condensed italic for the wordmark. Names in right-to-left scripts are isolated so punctuation stays in place, and Chinese, Japanese and Korean surnames are taken from the front of the name.
 
-## Configuration
+To preview the video with made-up data, run `npm install` and then `npm run dev` inside the `video` folder. Remotion Studio opens in your browser.
 
-Everything personal lives in `config.toml`, which git ignores. `config.example.toml` documents every setting. The ones you are most likely to change:
+## Settings
+
+Everything personal lives in `config.toml`, which `wrapped.py` creates on its first run and git ignores. `config.example.toml` explains every setting. The ones you're most likely to change:
 
 | Setting | What it does |
 |---|---|
@@ -134,35 +203,50 @@ Everything personal lives in `config.toml`, which git ignores. `config.example.t
 | `locale` | How dates look on the cards, for example `"en-US"` (Sep 30) or `"en-GB"` (30 Sept). Defaults to your computer's region. |
 | `[you] names` | Words in author names that mark a paper as yours, for example your surname |
 | `[sources] browsers` | `"auto"` reads every browser it finds; or list them, for example `["chrome"]` |
-| `[sources] takeout_files` | Google Takeout exports, to go back further than local history (see below) |
+| `[sources] takeout_files` | Google Takeout exports, to go back further than local history |
 | `[sources] doi_files` | CSV files with `doi` and `date` columns. A Zotero CSV export works. |
 | `[privacy] hide_institutions` | OpenAlex institution IDs whose papers count in the totals but are never named, for example your own university's, so colleagues' work doesn't fill the video |
 | `[privacy] exclude` | DOIs or OpenAlex IDs to drop |
 | `[genres]` | Your own reading genres as `name = "regex"` |
 
-To use a different settings file, pass `--config path/to/file.toml` or set `RW_CONFIG`. The demo is just another settings file: `uv run python pipeline/run.py --config examples/demo.toml`.
+TextEdit and Word turn straight quotes into curly ones as you type. You can leave them, because the settings reader straightens them.
 
-**More history.** Browsers keep about 90 days of history on disk, so a run in December misses most of the year. Google Takeout can export Chrome history (`Chrome/BrowserHistory.json`) or your Google activity (My Activity, JSON format). Depending on your account's sync and activity settings, these can go further back. Add the file to `takeout_files`.
+To use a different settings file, add `--config path/to/file.toml`, or set `RW_CONFIG`.
 
-**API limits.** OpenAlex and Crossref are free and need no key. Without a key, OpenAlex gives you a small daily allowance. A typical year of reading uses a few hundred requests, and the cache means you only pay for each one once. For more, set `OPENALEX_API_KEY` (a free key from openalex.org). To join the APIs' "polite pool", set `OPENALEX_MAILTO` to your email address.
+## Does it work for my field?
+
+Two kinds of test check this, and you can run both.
+
+**Real papers from every field.** `validation/fields.py` takes a random sample of real papers from each of OpenAlex's 26 fields, from Arts and Humanities to Veterinary, along with the web page each one lives on. That page might be a publisher's site, a university repository or a Chinese, Japanese, Korean, Russian or Latin American platform. It writes those visits into a fake browser history, runs the whole pipeline on it and counts how many come back as the right paper. In the latest run (10 papers per field, 259 in all), 93% of the pages were recognised as papers and 90% came back as exactly the right record. Four (1.5%) came back as a record with the same title: three were another version of the same work, such as a preprint, and one was a different case report with an identical title. The pages it missed are mostly small regional platforms.
+
+```bash
+uv run python validation/fields.py --per-field 10                # needs the internet; about 15 minutes and most of a day's free OpenAlex budget
+uv run python validation/fields.py --per-field 10 --harvest-only # recognition only, no lookups
+```
+
+**Simulated readers.** `validation/synth.py` invents nine readers and runs each through the stats and checks: a historian reading papers back to 1820, most with no affiliations; a particle physicist reading papers by 2,500-member collaborations; a clinician whose reading is mostly from their own hospital; a chemist reading authors whose names are written in Chinese, Japanese, Arabic and Greek; someone who read three papers all year; someone who read 2,500; a reader whose papers are all hidden; and records with missing dates, journals and affiliations. It also covers time zones from UTC−5 to UTC+13 and years other than this one.
+
+```bash
+uv run python validation/synth.py            # checks only
+uv run python validation/synth.py --render   # also renders every card for each reader into out/validation/
+```
 
 ## Privacy
 
-What leaves your machine: DOIs, PubMed IDs, PIIs and tab titles from journal sites, sent to OpenAlex and Crossref. With `OPENALEX_MAILTO` set, your email address is sent too.
+Only identifiers and titles leave your computer. DOIs, PubMed IDs, PIIs and tab titles from paper pages go to OpenAlex and Crossref, and so does your email address if you set `OPENALEX_MAILTO`. Your browsing history, the names in your settings and everything else in `data/` stay on your computer.
 
-What doesn't: your browsing history, the names in your config, or anything else in `data/`.
+Before you post, check two things:
 
-Before you post, two things are worth checking:
-
-- **Confidential work.** Peer review sites are excluded by default, but a paper you read for a study under embargo isn't marked as such anywhere. Read `data/review.csv`.
+- **Confidential work.** Peer review sites are excluded, but a paper you read for a study under embargo isn't marked as such anywhere. Read `data/review.csv`.
 - **The people you name.** The authors card names real researchers. That's the point, but check you're happy with it.
 
 ## Limits
 
 - A visit isn't a read. A paper you opened for ten seconds counts the same as one you studied for a week. "Days" (distinct days you opened it) is the most honest measure available, so the rankings use it.
-- Safari isn't supported: macOS only lets apps with Full Disk Access read its history.
+- It reads Firefox and the Chromium browsers (Chrome, Edge, Brave, Arc, Vivaldi). Safari isn't supported, because macOS only lets apps with Full Disk Access read its history.
+- Linux paths are in the code and covered by tests, but I haven't run it on Linux.
 - OpenAlex is good but not perfect. Affiliations are sometimes missing, and a few authors are placed in the wrong country.
-- Title matching misses some papers. They are listed under `unresolved` in `data/papers.json`.
+- Some papers aren't found. They're listed under `unresolved` in `data/papers.json`.
 - There's no music yet. The beat grid is ready for it.
 
 ## Tests
@@ -171,7 +255,7 @@ Before you post, two things are worth checking:
 uv run pytest
 ```
 
-The tests cover URL parsing, DOI cleaning, proxy decoding, tab titles, each history format and the genre rules. None of them use the network.
+The tests cover URL recognition across fields and countries (and everyday pages that must not count), DOI cleaning, proxy decoding, tab titles, each history format, time zones, own-name matching with accents, the first-run setup, the nine simulated readers and where browsers keep history on macOS, Windows and Linux. None of them use the internet.
 
 ## Credits and license
 

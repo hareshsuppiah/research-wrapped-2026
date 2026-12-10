@@ -1,0 +1,42 @@
+# Runs on every push: the tests and the nine simulated readers on Windows, macOS and Linux,
+# then a still frame of the demo video on each, so a break on any of them shows up here.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pipeline:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run pytest -q
+      - run: uv run python validation/synth.py
+
+  video:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: video
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run still
+      - uses: actions/upload-artifact@v4
+        with:
+          name: still-${{ matrix.os }}
+          path: out/still.png
