@@ -63,23 +63,4 @@ export const Counter: React.FC<{from?: number; to: number; start?: number; dur?:
 	);
 };
 
-/** Small animated equaliser bars, pulsing on the beat. */
-export const Bars: React.FC<{color: string; size?: number}> = ({color, size = 34}) => {
-	const frame = useCurrentFrame();
-	return (
-		<div style={{display: 'flex', alignItems: 'flex-end', gap: size * 0.12, height: size}}>
-			{[0, 1, 2].map((i) => (
-				<div
-					key={i}
-					style={{
-						width: size * 0.18,
-						background: color,
-						height: `${35 + 65 * Math.abs(Math.sin((frame + i * 5) / (4 + i)))}%`,
-					}}
-				/>
-			))}
-		</div>
-	);
-};
-
 export const truncate = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);

@@ -15,21 +15,23 @@ import {C} from './theme';
 import {clamp} from './ui';
 
 // Scene lengths in frames. All sit on a 120 BPM grid (15 frames per beat at 30 fps).
+// HOLD gives every card an extra second (two beats) to be read.
 // Cards with nothing to show (no hidden gems, a one-year span...) are left out.
+const HOLD = 30;
 const ALL_SCENES: {name: string; len: number; Comp: React.FC; show?: boolean}[] = [
-	{name: 'Intro', len: 150, Comp: Intro},
-	{name: 'Total', len: 150, Comp: Total},
-	{name: 'Fields', len: 120, Comp: Fields},
-	{name: 'Genres', len: 195, Comp: Genres},
-	{name: 'Authors', len: 210, Comp: Authors, show: (data.topAuthors[0]?.papers ?? 0) >= 2},
-	{name: 'Top paper', len: 180, Comp: TopPaper, show: Boolean(data.topPaper)},
-	{name: 'Top papers', len: 195, Comp: TopPapers, show: data.top5.length >= 3},
-	{name: 'Time span', len: 165, Comp: TimeSpan, show: Boolean(data.timeMachine.oldest) && data.timeMachine.span >= 2},
-	{name: 'Globe', len: 210, Comp: Globe, show: data.countries.length > 0},
-	{name: 'Classic', len: 135, Comp: Classic, show: (data.classic?.cited_by ?? 0) >= 10},
-	{name: 'Deep cuts', len: 120, Comp: DeepCuts, show: data.deepCuts.count > 0},
-	{name: 'Persona', len: 150, Comp: Persona},
-	{name: 'Summary', len: 240, Comp: Summary},
+	{name: 'Intro', len: 150 + HOLD, Comp: Intro},
+	{name: 'Total', len: 150 + HOLD, Comp: Total},
+	{name: 'Fields', len: 120 + HOLD, Comp: Fields},
+	{name: 'Genres', len: 195 + HOLD, Comp: Genres},
+	{name: 'Authors', len: 210 + HOLD, Comp: Authors, show: (data.topAuthors[0]?.papers ?? 0) >= 2},
+	{name: 'Top paper', len: 180 + HOLD, Comp: TopPaper, show: Boolean(data.topPaper)},
+	{name: 'Top papers', len: 195 + HOLD, Comp: TopPapers, show: data.top5.length >= 3},
+	{name: 'Time span', len: 165 + HOLD, Comp: TimeSpan, show: Boolean(data.timeMachine.oldest) && data.timeMachine.span >= 2},
+	{name: 'Globe', len: 210 + HOLD, Comp: Globe, show: data.countries.length > 0},
+	{name: 'Classic', len: 135 + HOLD, Comp: Classic, show: (data.classic?.cited_by ?? 0) >= 10},
+	{name: 'Deep cuts', len: 120 + HOLD, Comp: DeepCuts, show: data.deepCuts.count > 0},
+	{name: 'Persona', len: 150 + HOLD, Comp: Persona},
+	{name: 'Summary', len: 240 + HOLD, Comp: Summary},
 ];
 export const SCENES = ALL_SCENES.filter((s) => s.show !== false);
 const XF = 15; // crossfade length

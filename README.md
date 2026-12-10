@@ -4,7 +4,7 @@
 
 Every December your music app shows you what you listened to. I wanted the same thing for the research papers I read, so I built it.
 
-Research Wrapped scans your browser history on your own computer, picks out the visits that were research papers, looks each one up in [OpenAlex](https://openalex.org) (a free, open catalogue of scholarly works) and makes a 68-second vertical video for Instagram, TikTok or LinkedIn. It shows your top papers, top authors, reading genres, the countries your reading came from, your oldest and most-cited reads and your reading personality.
+Research Wrapped scans your browser history on your own computer, picks out the visits that were research papers, looks each one up in [OpenAlex](https://openalex.org) (a free, open catalogue of scholarly works) and makes a vertical video of about 80 seconds for Instagram, TikTok or LinkedIn. It shows your top papers, top authors, reading genres, the countries your reading came from, your oldest and most-cited reads and your reading personality.
 
 I've tested it on papers from all 26 OpenAlex fields, from Arts and Humanities to Veterinary. There's no account, key or server to set up, and your history stays on your computer.
 
