@@ -58,9 +58,21 @@ main() {
 	# 1. The program. Your settings (config.toml), lookups (data/) and videos (out/) are kept.
 	if [ -n "${RW_SOURCE:-}" ]; then
 		say "Copying the program from $RW_SOURCE..."
-		(cd "$RW_SOURCE" && tar -cf - --exclude ./.git --exclude ./.venv --exclude ./.tools --exclude ./data \
-			--exclude ./out --exclude ./config.toml --exclude ./video/node_modules \
-			--exclude ./video/src/data/wrapped.json --exclude './video/public/*.wav' .) | tar -xf - -C "$DIR"
+		(
+			cd "$RW_SOURCE"
+			# BSD tar also matches ./data in nested directories. Filter top-level paths here.
+			set --
+			for entry in ./.[!.]* ./..?* ./*; do
+				case "$entry" in
+					./.git|./.venv|./.tools|./data|./out|./config.toml) continue ;;
+				esac
+				if [ -e "$entry" ] || [ -L "$entry" ]; then
+					set -- "$@" "$entry"
+				fi
+			done
+			tar -cf - --exclude ./video/node_modules --exclude ./video/src/data/wrapped.json \
+				--exclude './video/public/*.wav' "$@"
+		) | tar -xf - -C "$DIR"
 	else
 		say "Downloading the program..."
 		curl -fsSL "https://codeload.github.com/$REPO/tar.gz/refs/heads/main" -o "$tmp/program.tgz" ||
