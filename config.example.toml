@@ -23,7 +23,8 @@ history_files = []
 # Google Takeout exports (Chrome/BrowserHistory.json or My Activity JSON).
 # Browsers only keep about 90 days locally; Takeout can reach further back.
 takeout_files = []
-# CSVs with a "doi" column and a "date" column. A Zotero CSV export works.
+# CSVs with a "DOI" column and a date column such as "Date Added". A Zotero CSV export
+# (File > Export Library > CSV) works.
 doi_files = []
 # macOS only: PDFs in ~/Downloads that were downloaded from a paper's page.
 downloads = true

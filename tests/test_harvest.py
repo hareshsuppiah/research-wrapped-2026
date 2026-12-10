@@ -161,6 +161,25 @@ def test_doi_file_zotero_style(tmp_path):
     assert [(r["id_value"], r["time"][:10]) for r in rows] == [("10.1038/nature14539", f"{YEAR}-04-02")]
 
 
+def test_doi_file_real_zotero_export(tmp_path):
+    # A real Zotero CSV has "Date" (when the paper came out, in any format) as well as "Date Added"
+    f = tmp_path / "zotero.csv"
+    f.write_text('"Key","Item Type","Publication Year","Title","DOI","Date","Date Added","Date Modified"\n'
+                 f'"A1","journalArticle","2019","Deep learning","10.1038/nature14539","May 2019","{YEAR}-04-02 09:15:00","{YEAR}-04-03 10:00:00"\n'
+                 f'"A2","journalArticle","2015","Old save","10.1000/old","2015-05-28","{YEAR - 1}-06-01 12:00:00",""\n')
+    rows = harvest.doi_file_events(f, YEAR)
+    assert [r["id_value"] for r in rows] == ["10.1038/nature14539"]
+    # Date Added is UTC in Zotero
+    assert datetime.fromisoformat(rows[0]["time"]).astimezone(timezone.utc) == datetime(YEAR, 4, 2, 9, 15, tzinfo=timezone.utc)
+
+
+def test_doi_file_unreadable_date_is_skipped(tmp_path):
+    f = tmp_path / "list.csv"
+    f.write_text("doi,date\n10.1038/nature14539,spring\n10.1136/bmj.n71,\n")
+    rows = harvest.doi_file_events(f, YEAR)
+    assert [(r["id_value"], r["time"][:10]) for r in rows] == [("10.1136/bmj.n71", f"{YEAR}-01-01")]
+
+
 def test_dedupe_across_sources():
     base = dict(host="doi.org", id_type="doi", id_value="10.1038/nature14539", title="", seconds=0, url="")
     local = {**base, "source": "chrome:Default", "time": f"{YEAR}-03-01T09:12:44.123456+00:00", "seconds": 95}

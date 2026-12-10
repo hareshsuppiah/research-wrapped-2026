@@ -12,6 +12,8 @@ I've tested it on papers from all 26 OpenAlex fields, from Arts and Humanities t
 
 You don't need coding skills. You'll copy and paste a few commands, and I give you each one below. The first run takes about 20 minutes, mostly waiting for downloads.
 
+**Want the whole year? Start this first.** Your browser keeps only about three months of history, so a run in December covers roughly September onwards. Google may be able to send you more, but the export takes anywhere from a few minutes to a few hours to arrive, so ask for it before you begin: see [Going back further than three months](#going-back-further-than-three-months). You can make a video while you wait and run it again once the export arrives.
+
 I built this on a Mac. I've covered Windows with automated tests, but I haven't tried it on a real Windows PC yet, so if something breaks there, please [open an issue](https://github.com/hareshsuppiah/research-wrapped-2026/issues).
 
 ### 1. Download this project
@@ -69,6 +71,8 @@ When it finishes, your video is in the `out` folder inside the project folder: `
 
 Open `data/review.csv` in Excel or Numbers. It lists every paper the video counted, ranked by how many days you opened it.
 
+The cards say which dates your history covered, for example "Tracked 14 Sep – 12 Dec 2026". If that's shorter than you want, see [Going back further than three months](#going-back-further-than-three-months).
+
 If there's a paper you don't want in a public post, copy its DOI from the list. Open `config.toml` (in the project folder) in TextEdit or Notepad. Put the DOI in quotes inside the square brackets after `exclude =`, for example `exclude = ["10.1038/nature14539"]`, and save. Then run `uv run python wrapped.py` again. The second run is much faster, because every lookup is saved.
 
 Peer review and journal submission sites are always left out, because manuscripts under review are confidential.
@@ -102,6 +106,10 @@ Browsers delete history older than about 90 days, so a run in December misses mo
 4. Run `uv run python wrapped.py` again.
 
 A **My Activity** export (tick **My Activity** instead of Chrome, and choose JSON format) works too, and may go back further, depending on your account's activity settings.
+
+If you save papers in Zotero, that's another way back. Choose **File → Export Library**, pick **CSV** and save the file. List it after `doi_files =` in `config.toml`, the same way as above. The date you added each paper counts as the day you read it. Another reference manager works too, if it can save a CSV with a `DOI` column and a `Date Added` column.
+
+You can use all of these together. A paper that turns up in more than one place is counted once.
 
 ## Do I need an OpenAlex account?
 
@@ -206,7 +214,7 @@ Everything personal lives in `config.toml`, which `wrapped.py` creates on its fi
 | `[you] names` | Words in author names that mark a paper as yours, for example your surname |
 | `[sources] browsers` | `"auto"` reads every browser it finds; or list them, for example `["chrome"]` |
 | `[sources] takeout_files` | Google Takeout exports, to go back further than local history |
-| `[sources] doi_files` | CSV files with `doi` and `date` columns. A Zotero CSV export works. |
+| `[sources] doi_files` | CSV files with a `DOI` column and a date column such as `Date Added`. A Zotero CSV export works. |
 | `[privacy] hide_institutions` | OpenAlex institution IDs whose papers count in the totals but are never named, for example your own university's, so colleagues' work doesn't fill the video |
 | `[privacy] hide_topics` | Patterns for topics to keep off the cards, for example `'drug trial\|phase 3'` for a confidential project. Matching papers count in the totals but are never named. |
 | `[privacy] hide` | Specific papers (DOIs or OpenAlex IDs) to count but never name |

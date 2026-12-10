@@ -462,6 +462,27 @@ def takeout_events(path: Path, start: datetime, end: datetime, rules: Rules) -> 
     return rows
 
 
+# Date columns in a DOI file, most specific first. A Zotero export also has "Date", which is
+# when the paper came out (often written like "May 2019"), so "Date Added" has to win.
+DATE_COLUMNS = ("date added", "date read", "read", "time", "date")
+
+
+def file_date(r: dict, year: int) -> datetime | None:
+    """When a row in a DOI file was read. None if it has dates but none is readable."""
+    found = [(k, r[k]) for k in DATE_COLUMNS if r.get(k)]
+    if not found:
+        return datetime(year, 1, 1).astimezone()
+    for column, value in found:
+        try:
+            ts = datetime.fromisoformat(value[:19].replace(" ", "T"))
+        except ValueError:
+            continue
+        if ts.tzinfo is None and column == "date added":
+            ts = ts.replace(tzinfo=timezone.utc)  # Zotero writes Date Added in UTC
+        return ts.astimezone()  # other dates without a zone: your local time
+    return None
+
+
 def doi_file_events(path: Path, year: int) -> list[dict]:
     """A CSV with a DOI column and, ideally, a date column (a Zotero export works)."""
     rows = []
@@ -471,9 +492,8 @@ def doi_file_events(path: Path, year: int) -> list[dict]:
             m = DOI_RE.search(r.get("doi", ""))
             if not m:
                 continue
-            when = next((r[k] for k in ("date", "read", "time", "date added") if r.get(k)), f"{year}-01-01")
-            ts = datetime.fromisoformat(when[:19].replace(" ", "T")).astimezone()  # no zone given: your local time
-            if ts.year != year:
+            ts = file_date(r, year)
+            if ts is None or ts.year != year:
                 continue
             rows.append(dict(source=f"file:{path.name}", time=ts.isoformat(), host="file", id_type="doi",
                              id_value=clean_doi(m.group(1)), title=r.get("title", ""), seconds=0, url=""))
