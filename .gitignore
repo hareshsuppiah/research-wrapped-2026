@@ -2,11 +2,15 @@
 /data/
 /config.toml
 video/src/data/wrapped.json
+# Your own music track, if you add one (it may not be yours to share)
+video/public/music.*
 
 # Outputs
 /out/
 video/out/
 video/dist/
+video/public/built-in-music.wav
+video/public/whoosh.wav
 
 # Environments and tooling
 .venv/

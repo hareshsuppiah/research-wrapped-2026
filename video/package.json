@@ -29,10 +29,11 @@
     "typescript": "5.9.3"
   },
   "scripts": {
-    "dev": "node scripts/ensure-data.mjs && remotion studio",
-    "render": "node scripts/ensure-data.mjs && remotion render ResearchWrapped ../out/research-wrapped.mp4",
+    "dev": "node scripts/ensure-data.mjs && node scripts/make-music.mjs && remotion studio",
+    "render": "node scripts/ensure-data.mjs && node scripts/make-music.mjs && remotion render ResearchWrapped ../out/research-wrapped.mp4",
     "still": "node scripts/ensure-data.mjs && remotion still ResearchWrapped ../out/still.png --frame=1900",
-    "build": "node scripts/ensure-data.mjs && remotion bundle",
+    "build": "node scripts/ensure-data.mjs && node scripts/make-music.mjs && remotion bundle",
+    "music": "node scripts/make-music.mjs",
     "upgrade": "remotion upgrade",
     "lint": "node scripts/ensure-data.mjs && eslint src && tsc"
   },

@@ -189,7 +189,7 @@ It also writes `data/review.csv`, your full reading list ranked by days, for a c
 
 The video is a [Remotion](https://www.remotion.dev) project: each card is a React component in `video/src/scenes/`, and `ResearchWrapped.tsx` lines them up with a soft dip between cards. Each card reads `wrapped.json` and nothing else.
 
-The moving backgrounds are a WebGL fragment shader (`Contours.tsx`): layered simplex noise drawn as contour lines with grain and an iridescent colour shift. On most cards a mask keeps the area behind the text dark, so it stays readable. The field pulses every 15 frames, which is one beat at 120 BPM and 30 fps, and every card and transition length is a multiple of 15. If you add a 120 BPM track, the cuts land on the beat.
+The moving backgrounds are a WebGL fragment shader (`Contours.tsx`): layered simplex noise drawn as contour lines with grain and an iridescent colour shift. On most cards a mask keeps the area behind the text dark, so it stays readable. The field pulses every 15 frames, which is one beat at 120 BPM and 30 fps, and every card and transition length is a multiple of 15. The built-in music is also 120 BPM, so cards change on the beat (see [Music](#music)).
 
 The typeface is [Archivo](https://fonts.google.com/specimen/Archivo), a variable font with a width axis. The cards use it extra wide for headings and condensed italic for the wordmark. Names in right-to-left scripts are isolated so punctuation stays in place, and Chinese, Japanese and Korean surnames are taken from the front of the name.
 
@@ -216,6 +216,14 @@ Everything personal lives in `config.toml`, which `wrapped.py` creates on its fi
 TextEdit and Word turn straight quotes into curly ones as you type. You can leave them, because the settings reader straightens them.
 
 To use a different settings file, add `--config path/to/file.toml`, or set `RW_CONFIG`.
+
+## Music
+
+The video comes with its own soundtrack, an upbeat 120 BPM synth track. Before each render, `video/scripts/make-music.mjs` writes it from scratch, note by note. No samples or recordings go into it, so there's no one to license it from and nothing to credit, and the code that makes it is MIT licensed like the rest. Cards change on the beat, a soft swish marks each change, and the music fades out over the last two seconds.
+
+To use your own track instead, save it in the `video/public` folder as `music.mp3` (or `music.m4a` or `music.wav`) and run `uv run python wrapped.py` again. Only use music you have the rights to. A 120 BPM track keeps the cards on the beat. Git ignores the file, so it stays on your computer.
+
+To use a song from Instagram's or TikTok's own library, add it in the app as usual and turn the video's original sound down to zero.
 
 ## Does it work for my field?
 
@@ -267,6 +275,7 @@ The code is MIT licensed (see `LICENSE`).
 
 - Paper data comes from [OpenAlex](https://openalex.org) (CC0) and [Crossref](https://www.crossref.org).
 - Archivo is under the SIL Open Font License (`video/public/fonts/OFL.txt`).
+- The music is made by `video/scripts/make-music.mjs`, which is MIT licensed like the rest of the code.
 - Country shapes come from [world-atlas](https://github.com/topojson/world-atlas) (Natural Earth).
 - Video rendering uses [Remotion](https://www.remotion.dev), which has its own license. It's free for individuals and companies of up to three people; larger companies need a company license. See [remotion.dev/license](https://www.remotion.dev/license).
 
