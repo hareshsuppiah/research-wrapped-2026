@@ -169,6 +169,19 @@ def test_takeout_with_only_synced_tabs(tmp_path, capsys):
     assert "no browsing history" in capsys.readouterr().out
 
 
+def test_pdf_list_from_another_mac(tmp_path):
+    # scripts/list-downloaded-pdfs.sh writes the download time in UTC and the web addresses
+    f = tmp_path / "pdfs-from-old-mac.csv"
+    f.write_text('downloaded,url,referrer,title\n'
+                 f'"{YEAR}-03-04T22:30:00+00:00","https://link.springer.com/content/pdf/10.1007/s40279-023-01234-5.pdf","",""\n'
+                 f'"{YEAR}-05-01T01:00:00+00:00","https://cdn.example.com/receipt.pdf","https://shop.example.com/","Receipt"\n'
+                 f'"{YEAR}-06-01T01:00:00+00:00","https://www.editorialmanager.com/x/download.pdf","",""\n'
+                 f'"{YEAR}-07-01T01:00:00+00:00","https://pmc.ncbi.nlm.nih.gov/articles/PMC1234567/pdf/x.pdf","",""\n')
+    rows = harvest.doi_file_events(f, YEAR, Rules())
+    assert [(r["id_type"], r["id_value"]) for r in rows] == [("doi", "10.1007/s40279-023-01234-5"), ("pmcid", "PMC1234567")]
+    assert datetime.fromisoformat(rows[0]["time"]) == datetime(YEAR, 3, 4, 22, 30, tzinfo=timezone.utc)
+
+
 def test_doi_file_zotero_style(tmp_path):
     f = tmp_path / "zotero.csv"
     f.write_text('"Title","DOI","Date Added"\n'

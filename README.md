@@ -126,6 +126,13 @@ My Activity only has Chrome visits if **Web & App Activity** was on and its Chro
 
 If you save papers in Zotero, you can include your library as well. Choose **File → Export Library**, pick **CSV** and save the file. List it after `doi_files =` in `config.toml`, the same way as above. The date you added each paper counts as the day you read it. Another reference manager works too, if it can save a CSV with a `DOI` column and a `Date Added` column.
 
+Chrome deletes history after about 90 days, but it never deletes files you downloaded. On a Mac, each downloaded PDF remembers the web address it came from, and the program reads the PDFs in your Downloads folder automatically. To count the PDFs on another Mac you used this year:
+
+1. Copy [scripts/list-downloaded-pdfs.sh](scripts/list-downloaded-pdfs.sh) to that Mac, open Terminal there and run `sh list-downloaded-pdfs.sh`. It saves a list on that Mac's Desktop. Nothing is uploaded.
+2. Copy the list to this computer and add it after `doi_files =` in `config.toml`, the same way as above.
+
+The list includes PDFs that aren't papers, such as receipts. The program keeps only the ones that lead to a paper.
+
 You can use all of these together. A paper that turns up in more than one place is counted once.
 
 ## Do I need an OpenAlex account?

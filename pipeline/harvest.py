@@ -478,7 +478,7 @@ def takeout_events(path: Path, start: datetime, end: datetime, rules: Rules) -> 
 
 # Date columns in a DOI file, most specific first. A Zotero export also has "Date", which is
 # when the paper came out (often written like "May 2019"), so "Date Added" has to win.
-DATE_COLUMNS = ("date added", "date read", "read", "time", "date")
+DATE_COLUMNS = ("downloaded", "date added", "date read", "read", "time", "date")
 
 
 def file_date(r: dict, year: int) -> datetime | None:
@@ -488,29 +488,38 @@ def file_date(r: dict, year: int) -> datetime | None:
         return datetime(year, 1, 1).astimezone()
     for column, value in found:
         try:
-            ts = datetime.fromisoformat(value[:19].replace(" ", "T"))
+            ts = datetime.fromisoformat(value.replace(" ", "T", 1))  # keeps a time zone if there is one
         except ValueError:
-            continue
+            try:
+                ts = datetime.fromisoformat(value[:19].replace(" ", "T"))
+            except ValueError:
+                continue
         if ts.tzinfo is None and column == "date added":
             ts = ts.replace(tzinfo=timezone.utc)  # Zotero writes Date Added in UTC
         return ts.astimezone()  # other dates without a zone: your local time
     return None
 
 
-def doi_file_events(path: Path, year: int) -> list[dict]:
-    """A CSV with a DOI column and, ideally, a date column (a Zotero export works)."""
+def doi_file_events(path: Path, year: int, rules: Rules = Rules()) -> list[dict]:
+    """A CSV with a DOI column and, ideally, a date column (a Zotero export works).
+
+    It can also be a list of web addresses with dates, such as the list of PDFs downloaded on
+    another Mac (see the README): rows with a url or referrer column that leads to a paper.
+    """
     rows = []
     with path.open(newline="", encoding="utf-8-sig") as fh:
         for r in csv.DictReader(fh):
             r = {(k or "").strip().lower(): (v or "").strip() for k, v in r.items()}
             m = DOI_RE.search(r.get("doi", ""))
-            if not m:
+            hit = ("file", "doi", clean_doi(m.group(1))) if m else next(
+                (h for k in ("url", "referrer") if r.get(k) and (h := extract(r[k], rules)) and h[1] != "title"), None)
+            if not hit:
                 continue
             ts = file_date(r, year)
             if ts is None or ts.year != year:
                 continue
-            rows.append(dict(source=f"file:{path.name}", time=ts.isoformat(), host="file", id_type="doi",
-                             id_value=clean_doi(m.group(1)), title=r.get("title", ""), seconds=0, url=""))
+            rows.append(dict(source=f"file:{path.name}", time=ts.isoformat(), host=hit[0], id_type=hit[1],
+                             id_value=hit[2], title=r.get("title", ""), seconds=0, url=""))
     return rows
 
 
@@ -581,7 +590,7 @@ def main(cfg: config.Config | None = None) -> None:
         print(f"  takeout:{p.name:20} {len(got):5} paper visits")
         rows += got
     for p in cfg.doi_files:
-        got = doi_file_events(p, cfg.year)
+        got = doi_file_events(p, cfg.year, rules)
         print(f"  file:{p.name:23} {len(got):5} rows")
         rows += got
     if cfg.downloads and sys.platform == "darwin":
