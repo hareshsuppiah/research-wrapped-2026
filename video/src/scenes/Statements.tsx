@@ -1,7 +1,7 @@
 import React from 'react';
 import {interpolate, useCurrentFrame} from 'remotion';
 import {ContourMode, Contours, PaletteName} from '../Contours';
-import {data, fmtDate, noun, plural} from '../data';
+import {data, noun, plural} from '../data';
 import {C, body, wide} from '../theme';
 import {Center, Counter, Rise, Story, clamp, truncate} from '../ui';
 
@@ -18,10 +18,9 @@ const Statement: React.FC<{
 	big: React.ReactNode;
 	after?: React.ReactNode;
 	sub?: React.ReactNode;
-	footnote?: string;
 	bigSize?: number;
 	behind?: React.ReactNode;
-}> = ({palette, mode, seed, accent, lead, big, after, sub, footnote, bigSize = 280, behind}) => (
+}> = ({palette, mode, seed, accent, lead, big, after, sub, bigSize = 280, behind}) => (
 	<Story>
 		<Contours mode={mode} palette={palette} seed={seed} />
 		{behind}
@@ -43,11 +42,6 @@ const Statement: React.FC<{
 				</Rise>
 			) : null}
 		</Center>
-		{footnote ? (
-			<Rise delay={50} style={{position: 'absolute', left: 0, right: 0, bottom: 150, textAlign: 'center'}}>
-				<div style={{...body(24, 500), color: C.dim}}>{footnote}</div>
-			</Rise>
-		) : null}
 	</Story>
 );
 
@@ -69,7 +63,6 @@ export const Total: React.FC = () => {
 					{t.visits >= 3 * t.days ? ' Your browser tabs need a holiday.' : ''}
 				</>
 			}
-			footnote={`Tracked ${fmtDate(data.window.from)} – ${fmtDate(data.window.to)} ${data.year}`}
 		/>
 	);
 };

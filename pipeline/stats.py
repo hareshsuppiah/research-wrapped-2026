@@ -187,7 +187,7 @@ def main(cfg: config.Config | None = None) -> tuple[dict, list[str]]:
         return {"id": p["openalex"].rsplit("/", 1)[-1], "title": nice_title(p["title"]), "authors": short_authors(p),
                 "journal": nice_title(p["journal"]) or None, "year": p["year"],
                 "days": p["days"], "visits": p["visits"], "genre": p["genre"], "cited_by": p["cites"],
-                "type": p["type"]}
+                "type": p["type"], "doi": p["doi"] or None}
 
     # Time machine. Both papers are named on the card, so both come from `featured`.
     # "Came out" = the earliest full date OpenAlex or Crossref has (online-first usually).
@@ -271,7 +271,7 @@ def main(cfg: config.Config | None = None) -> tuple[dict, list[str]]:
         "dots": dots,
         "persona": {"name": persona[0], "line": persona[1]},
         "source": source_label(events),
-        "locale": cfg.locale,
+        "pagePicture": cfg.page_picture,
         "generated": datetime.now().isoformat(timespec="seconds"),
     }
     hidden_titles = {nice_title(p["title"]) for p in papers if p["hidden"]}
@@ -291,6 +291,7 @@ def main(cfg: config.Config | None = None) -> tuple[dict, list[str]]:
 
     t = out["totals"]
     print(f"{t['papers']} papers, {t['countries']} countries, {t['journals']} journals, persona: {persona[0]}")
+    print(f"your history covers {span[0]} to {span[-1]} (the video doesn't show these dates)")
     for g in genres:
         print(f"  {g['name']:26} {g['count']:3}  {g['share']:.0%}")
     print("top authors:", [(a['name'], a['papers']) for a in top_authors])

@@ -91,15 +91,3 @@ def test_own_openalex_id():
     is_own = resolve.own_matcher(config.Config(own_ids=["A5023888391"]))
     assert is_own({"name": "Someone Else", "id": "https://openalex.org/A5023888391"})
     assert not is_own({"name": "Someone Else", "id": "https://openalex.org/A1"})
-
-
-@pytest.mark.parametrize("env, want", [
-    ("en_AU.UTF-8", "en-AU"), ("de_DE@euro", "de-DE"), ("C", "en-US"), ("POSIX", "en-US"),
-    ("English_United States", "en-US"),   # what Python reports on Windows; the video can't use it
-])
-def test_system_locale_is_a_valid_tag(env, want, monkeypatch):
-    monkeypatch.setattr(sys, "platform", "linux")
-    monkeypatch.setenv("LC_ALL", env)
-    monkeypatch.delenv("LANG", raising=False)
-    monkeypatch.setattr(config.locale, "getlocale", lambda *a: (None, None))
-    assert config.system_locale() == want

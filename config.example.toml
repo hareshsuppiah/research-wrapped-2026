@@ -3,9 +3,6 @@
 # Paths are relative to the repo root; ~ works.
 
 year = 2026
-# How dates look on the cards, e.g. "en-US" (Sep 30) or "en-GB" (30 Sept).
-# Leave it out to use your computer's region setting.
-# locale = "en-US"
 
 [you]
 # Your own papers are left out. Any paper with an author whose name contains
@@ -48,6 +45,10 @@ hide_topics = []            # e.g. ['drug trial|phase 3', 'merger']
 hide = []                   # e.g. ["10.1038/nature14539"]
 # DOIs or OpenAlex IDs to drop entirely, after you check data/review.csv.
 exclude = []
+# The top paper's card shows a picture of the paper's web page. To take it, the
+# video step opens the paper's DOI link once. Set this to false to show a plain
+# cover instead.
+page_picture = true
 
 # Reading "genres": up to five, as name = "regex". Each paper goes to the
 # genre whose pattern best matches its topics, title and keywords; the rest

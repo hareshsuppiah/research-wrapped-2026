@@ -112,7 +112,7 @@ def main() -> None:
     works = sample(per_field, seed)
     by_minute = fake_history(works, data / "History", year, seed)
     cfg = config.Config(year=year, browsers=[], history_files=[data / "History"], downloads=False,
-                        genres={}, data_dir=data, out=data / "wrapped.json", locale="en-GB")
+                        genres={}, data_dir=data, out=data / "wrapped.json")
     harvest.main(cfg)
     only_harvest = "--harvest-only" in sys.argv
     if not only_harvest:

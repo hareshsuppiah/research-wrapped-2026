@@ -174,7 +174,7 @@ def run_profile(name: str, out_dir: Path) -> tuple[dict, list[str]]:
     d.mkdir(parents=True, exist_ok=True)
     (d / "papers.json").write_text(json.dumps({k: sim[k] for k in ("papers", "institutions", "unresolved")}), encoding="utf-8")
     cfg = config.Config(year=sim["config"]["year"], hide_institutions=sim["config"]["hide"], genres={},
-                        data_dir=d, out=d / "wrapped.json", locale="en-GB")
+                        data_dir=d, out=d / "wrapped.json")
     out, problems = stats.main(cfg)
     return out, problems
 

@@ -12,7 +12,7 @@ I've tested it on papers from all 26 OpenAlex fields, from Arts and Humanities t
 
 You don't need coding skills or a GitHub account. You paste one line into Terminal (Mac) or PowerShell (Windows), and it does the rest. The first run takes 10 to 20 minutes, mostly downloads. You need about 1.5 GB of free space ([what that's for](#what-gets-installed)).
 
-**If you want the whole year, start with [Going back further than three months](#going-back-further-than-three-months).** Your browser keeps only about three months of history, so a run in December covers roughly September onwards. Google may be able to send you more, but the export takes a few minutes to a few hours to arrive. You can make a video while you wait and run it again once the export arrives.
+**What it needs.** Run it on the computer you read papers on, because it reads the browser history on that computer. Browsers keep only about three months of history, so on its own a run in December covers roughly September onwards. For the whole year, you need Google's copy of your history: you read in Chrome, signed in to your Google account, with your Chrome history saved to that account, so that Google's export has it. [Going back further than three months](#going-back-further-than-three-months) shows how to check and export it. The export takes a few minutes to a few hours to arrive, so you can make a video while you wait and run it again when the export arrives.
 
 I built this on a Mac. I've covered Windows with automated tests, but I haven't tried it on a real Windows PC yet, so if something breaks there, please [open an issue](https://github.com/hareshsuppiah/research-wrapped-2026/issues).
 
@@ -53,7 +53,7 @@ When it finishes, the video opens. It's saved in the `Research Wrapped` folder i
 
 ### Check it before you post
 
-Watch it through. Your full reading list, ranked by how many days you opened each paper, is in `data/review.csv` in the same folder. The cards say which dates your history covered, for example "Tracked 14 Sep – 12 Dec 2026". If that's shorter than you want, see [Going back further than three months](#going-back-further-than-three-months).
+Watch it through. Your full reading list, ranked by how many days you opened each paper, is in `data/review.csv` in the same folder. The video doesn't show dates. To see how far back your history went, look for the line that starts `your history covers` in the messages. If that's shorter than you want, see [Going back further than three months](#going-back-further-than-three-months).
 
 Peer review and journal submission sites are always left out, because manuscripts under review are confidential.
 
@@ -102,27 +102,24 @@ Steps 1 to 5 under "What happens next" are the same. On Windows, close your brow
 
 ## Going back further than three months
 
-Browsers delete history older than about 90 days, so a run in December misses most of the year. If you use Chrome with sync turned on, Google may have more:
+Browsers delete history older than about 90 days. Google keeps a longer copy only if you read in Chrome, signed in to your Google account, with your Chrome history saved to that account. Check that first:
 
-1. Go to [takeout.google.com](https://takeout.google.com), click **Deselect all**, tick **Chrome** and click through to **Create export**.
-2. When the email arrives, download the ZIP and unzip it. Inside is `Takeout/Chrome/History.json` (older exports call it `BrowserHistory.json`).
-3. Open `config.toml` in the `Research Wrapped` folder (with TextEdit or Notepad) and list the file after `takeout_files =`, for example:
+1. Go to [myactivity.google.com](https://myactivity.google.com) and filter by Chrome. If you can see visits from early in the year, Google has them. If there's no Chrome filter, or the visits only start recently, Google didn't save them, and the video covers what your browser kept.
+2. Go to [takeout.google.com](https://takeout.google.com) and click **Deselect all**. Tick **My Activity**. Under **All activity data included**, keep only **Chrome**. Under **Multiple formats**, choose **JSON**. Click through to **Create export**.
+3. When the email arrives, download the ZIP and unzip it. Inside is `Takeout/My Activity/Chrome/MyActivity.json`.
+4. Open `config.toml` in the `Research Wrapped` folder (with TextEdit or Notepad) and list the file after `takeout_files =`, for example:
 
    ```toml
-   takeout_files = ["~/Downloads/Takeout/Chrome/History.json"]
+   takeout_files = ["~/Downloads/Takeout/My Activity/Chrome/MyActivity.json"]
    ```
 
    Use forward slashes `/`, even on Windows. `~` means your home folder.
 
-4. Paste the install line again (or run `uv run python wrapped.py` if you set it up yourself).
+5. Paste the install line again (or run `uv run python wrapped.py` if you set it up yourself).
 
-The Chrome export may have no browsing history in it, only the tabs open on your synced devices. The program still uses those tabs, but they rarely go back more than a few weeks. If it says the export has no browsing history, try My Activity instead:
+Chrome history is saved to your Google account only when **Web & App Activity** is on and its Chrome history option is ticked. On a work or university account, the option may not be there. To have the whole year next December, turn it on now in [Activity controls](https://myactivity.google.com/activitycontrols).
 
-1. Go to [myactivity.google.com](https://myactivity.google.com) and filter by Chrome. If you can see visits from early in the year, an export will have them.
-2. In Takeout, click **Deselect all** and tick **My Activity**. Under **All activity data included**, keep only **Chrome**. Under **Multiple formats**, choose **JSON**.
-3. List `Takeout/My Activity/Chrome/MyActivity.json` after `takeout_files =`, as above.
-
-My Activity only has Chrome visits if **Web & App Activity** was on and its Chrome history option was ticked.
+Takeout's **Chrome** option also exports browsing history, as `Takeout/Chrome/History.json` (older exports call it `BrowserHistory.json`). It often holds only the tabs open on your synced devices, which rarely go back more than a few weeks, but you can list it after `takeout_files =` too.
 
 If you save papers in Zotero, you can include your library as well. Choose **File → Export Library**, pick **CSV** and save the file. List it after `doi_files =` in `config.toml`, the same way as above. The date you added each paper counts as the day you read it. Another reference manager works too, if it can save a CSV with a `DOI` column and a `Date Added` column.
 
@@ -223,6 +220,8 @@ The video is a [Remotion](https://www.remotion.dev) project: each card is a Reac
 
 The moving backgrounds are a WebGL fragment shader (`Contours.tsx`): layered simplex noise drawn as contour lines with grain and an iridescent colour shift. On most cards a mask keeps the area behind the text dark, so it stays readable. Every card and transition length is a multiple of 15 frames, which is one beat at 120 BPM and 30 fps. The built-in music is 120 BPM, so cards change on the beat (see [Music](#music)).
 
+The top-paper card shows a picture of the paper's web page. Before each render, `video/scripts/page-picture.mjs` opens the paper's DOI link in the same headless Chrome that draws the video, using a new empty profile, so none of your own cookies or sign-ins are used. It closes cookie banners, hides ads and any "access provided by" line that names your library, and checks the paper's title is on the page. If the publisher's page doesn't open, or asks to check for a human, it tries open copies that OpenAlex lists, such as arXiv, PubMed Central or a university repository. If none works, the card shows a plain cover instead. Set `page_picture = false` under `[privacy]` to always use the plain cover.
+
 The typeface is [Archivo](https://fonts.google.com/specimen/Archivo), a variable font with a width axis. The cards use it extra wide for headings and condensed italic for the wordmark. Names in right-to-left scripts are isolated so punctuation stays in place, and Chinese, Japanese and Korean surnames are taken from the front of the name.
 
 To preview the video with made-up data, run `npm install` and then `npm run dev` inside the `video` folder. Remotion Studio opens in your browser.
@@ -234,7 +233,6 @@ Everything personal lives in `config.toml`, which `wrapped.py` creates on its fi
 | Setting | What it does |
 |---|---|
 | `year` | The year to wrap |
-| `locale` | How dates look on the cards, for example `"en-US"` (Sep 30) or `"en-GB"` (30 Sept). Defaults to your computer's region. |
 | `[you] names` | Words in author names that mark a paper as yours, for example your surname |
 | `[sources] browsers` | `"auto"` reads every browser it finds; or list them, for example `["chrome"]` |
 | `[sources] takeout_files` | Google Takeout exports, to go back further than local history |
@@ -243,6 +241,7 @@ Everything personal lives in `config.toml`, which `wrapped.py` creates on its fi
 | `[privacy] hide_topics` | Patterns for topics to keep off the cards, for example `'drug trial\|phase 3'` for a confidential project. Matching papers count in the totals but are never named. |
 | `[privacy] hide` | Specific papers (DOIs or OpenAlex IDs) to count but never name |
 | `[privacy] exclude` | DOIs or OpenAlex IDs to drop |
+| `[privacy] page_picture` | `false` shows a plain cover on the top-paper card instead of a picture of the paper's web page |
 | `[genres]` | Your own reading genres as `name = "regex"` |
 
 TextEdit and Word turn straight quotes into curly ones as you type. You can leave them, because the settings reader straightens them.
@@ -277,7 +276,7 @@ uv run python validation/synth.py --render   # also renders every card for each 
 
 ## Privacy
 
-Only identifiers and titles leave your computer. DOIs, PubMed IDs, PIIs and tab titles from paper pages go to OpenAlex and Crossref, and so does your email address if you set `OPENALEX_MAILTO`. Your browsing history, the names in your settings and everything else in `data/` stay on your computer.
+Only identifiers and titles leave your computer. DOIs, PubMed IDs, PIIs and tab titles from paper pages go to OpenAlex and Crossref, and so does your email address if you set `OPENALEX_MAILTO`. To take the picture on the top-paper card, the video step also opens that one paper's page, the same as clicking its DOI link (`page_picture = false` turns this off). Your browsing history, the names in your settings and everything else in `data/` stay on your computer.
 
 Before you post, check two things:
 
@@ -291,6 +290,7 @@ Before you post, check two things:
 - Linux paths are in the code and covered by tests, but I haven't run it on Linux.
 - OpenAlex is good but not perfect. Affiliations are sometimes missing, and a few authors are placed in the wrong country.
 - Some papers aren't found. They're listed under `unresolved` in `data/papers.json`.
+- Many large publishers turn automated browsers away, so the top-paper picture often comes from an open copy, or the card shows a plain cover. In a test of 41 papers from more than 30 publishers, 29 got a picture.
 - The built-in music is the same track for everyone. To make your video sound different, add your own (see [Music](#music)).
 
 ## Tests

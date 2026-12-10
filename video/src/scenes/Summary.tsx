@@ -1,7 +1,7 @@
 import React from 'react';
 import {useCurrentFrame} from 'remotion';
 import {Contours} from '../Contours';
-import {data, fmtDate} from '../data';
+import {data} from '../data';
 import {C, body, cond, wide} from '../theme';
 import {Rise, Story} from '../ui';
 
@@ -81,7 +81,7 @@ export const Summary: React.FC = () => {
 			</div>
 			<Rise delay={44} style={{position: 'absolute', left: 0, right: 0, bottom: 110, textAlign: 'center'}}>
 				<div style={{...body(22, 500), color: C.dim}}>
-					{fmtDate(data.window.from)} – {fmtDate(data.window.to)} {data.year} · {data.source} + OpenAlex
+					{data.source} + OpenAlex
 				</div>
 			</Rise>
 		</Story>

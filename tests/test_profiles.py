@@ -35,6 +35,8 @@ def test_clinician_hidden_and_own_papers(results):
     assert wrapped["totals"]["papers"] == 114  # 120 minus 6 of their own
     assert wrapped["topPaper"] is not None
     assert all(not a["name"].startswith("Colleague") for a in wrapped["topAuthors"])
+    # The video step opens the top paper's DOI link to take a picture of its page
+    assert wrapped["topPaper"]["doi"].startswith("10.9999/") and wrapped["pagePicture"] is True
 
 
 def test_everything_hidden_still_makes_a_video(results):
@@ -81,7 +83,7 @@ def test_hidden_topic_counts_but_is_never_named(tmp_path, setting):
         p["title"] = "Confidential fleet study: " + p["title"]
     (tmp_path / "papers.json").write_text(json.dumps({k: sim[k] for k in ("papers", "institutions", "unresolved")}),
                                           encoding="utf-8")
-    base = dict(year=sim["config"]["year"], genres={}, data_dir=tmp_path, out=tmp_path / "w.json", locale="en-GB")
+    base = dict(year=sim["config"]["year"], genres={}, data_dir=tmp_path, out=tmp_path / "w.json")
     shown, _ = stats.main(config.Config(**base))
     hide = {"hide_topics": ["fleet study"], "hide": [p["doi"] for p in secret]}[setting]
     out, problems = stats.main(config.Config(**base, **{setting: hide}))

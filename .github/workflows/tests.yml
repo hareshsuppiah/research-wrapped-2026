@@ -1,5 +1,5 @@
 # Runs on every push: the tests and the nine simulated readers on Windows, macOS and Linux,
-# then a still frame of the demo video on each, so a break on any of them shows up here.
+# then a still frame of the demo video and a page picture on each, so a break on any of them shows up here.
 # The installer job runs install.sh or install.ps1 into an empty folder, twice (install, then update),
 # then makes a still of the video inside that folder with the Node.js the installer fetched.
 name: tests
@@ -39,10 +39,19 @@ jobs:
       - run: npm run music
       - run: npm run lint
       - run: npm run still
+      # The top-paper card's picture of the paper's web page. An offline page, so it doesn't
+      # depend on any publisher: this checks the browser can be driven on each system.
+      - name: Picture of a paper's page
+        shell: bash
+        run: |
+          node scripts/page-picture.mjs 'data:text/html,<title>Test</title><h1>Sleep and jet lag in elite athletes</h1><p>Access provided by Example University</p>' ../out/page.png 'Sleep and jet lag in elite athletes'
+          test -s ../out/page.png
       - uses: actions/upload-artifact@v4
         with:
           name: still-${{ matrix.os }}
-          path: out/still.png
+          path: |
+            out/still.png
+            out/page.png
 
   installer:
     strategy:

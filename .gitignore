@@ -4,6 +4,8 @@
 video/src/data/wrapped.json
 # Your own music track, if you add one (it may not be yours to share)
 video/public/music.*
+# The picture of your top paper's web page
+video/public/top-paper-*.png
 
 # Outputs
 /out/

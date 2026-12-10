@@ -11,6 +11,13 @@ def test_example_config_loads():
     assert cfg.own_names == []
     assert cfg.genres == {}
     assert cfg.data_dir == config.ROOT / "data"
+    assert cfg.page_picture is True
+
+
+def test_page_picture_can_be_turned_off(tmp_path):
+    f = tmp_path / "c.toml"
+    f.write_text("[privacy]\npage_picture = false\n", encoding="utf-8")
+    assert config.load(f).page_picture is False
 
 
 def test_demo_config_loads():
