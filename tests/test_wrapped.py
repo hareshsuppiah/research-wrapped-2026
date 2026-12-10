@@ -111,3 +111,42 @@ def test_review_ignores_numbers_not_on_the_list(tmp_path, monkeypatch):
     monkeypatch.setattr("builtins.input", lambda _="": next(answers))
     cfg = wrapped.review(config.load(f), OUT)
     assert cfg.hide == []
+
+
+def test_video_tools_reinstalled_only_when_package_versions_change(tmp_path):
+    import json
+
+    def write(path, packages):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"lockfileVersion": 3, "packages": packages}))
+
+    lock = {
+        "": {"name": "research-wrapped-video"},
+        "node_modules/remotion": {"version": "4.0.549"},
+        "node_modules/@esbuild/win32-x64": {"version": "0.25.0", "optional": True},
+        "node_modules/@esbuild/darwin-arm64": {"version": "0.25.0", "optional": True},
+    }
+    installed = {k: v for k, v in lock.items() if k and "win32" not in k}  # this computer's packages only
+    assert not wrapped.video_tools_ready(tmp_path)  # nothing installed yet
+    write(tmp_path / "package-lock.json", lock)
+    assert not wrapped.video_tools_ready(tmp_path)
+    write(tmp_path / "node_modules" / ".package-lock.json", installed)
+    assert wrapped.video_tools_ready(tmp_path)  # however it was installed, no reinstall
+
+    lock["node_modules/remotion"] = {"version": "4.0.560"}  # an update to the video tools
+    write(tmp_path / "package-lock.json", lock)
+    assert not wrapped.video_tools_ready(tmp_path)
+
+    lock["node_modules/remotion"] = {"version": "4.0.549"}
+    lock["node_modules/@esbuild/darwin-arm64"] = {"version": "0.26.0", "optional": True}
+    write(tmp_path / "package-lock.json", lock)
+    assert not wrapped.video_tools_ready(tmp_path)  # an installed optional package changed too
+
+
+def test_video_tools_ready_for_this_checkout():
+    """The packages installed here match package-lock.json (skipped if they aren't installed)."""
+    import pytest
+
+    if not (ROOT / "video" / "node_modules" / ".package-lock.json").exists():
+        pytest.skip("video packages not installed")
+    assert wrapped.video_tools_ready()

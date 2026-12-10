@@ -12,7 +12,6 @@ video will name, so you can keep any of them off the cards.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import re
@@ -127,17 +126,25 @@ def review(cfg: config.Config, out: dict) -> config.Config:
         out, _ = stats.main(cfg)
 
 
-def video_tools_ready() -> bool:
-    """True if the video's packages match package-lock.json (reinstalled after an update)."""
-    stamp = VIDEO / "node_modules" / ".research-wrapped-lock"
-    want = hashlib.sha256((VIDEO / "package-lock.json").read_bytes()).hexdigest()
-    return stamp.exists() and stamp.read_text().strip() == want
+def video_tools_ready(video: Path = VIDEO) -> bool:
+    """True if the installed video packages are the versions package-lock.json lists.
+
+    npm records what it installed in node_modules/.package-lock.json. Packages for other
+    computers (marked optional) are listed but never installed, so only their versions are
+    compared when they are there. An update that changes a version makes this False.
+    """
+    try:
+        want = json.loads((video / "package-lock.json").read_text(encoding="utf-8"))["packages"]
+        have = json.loads((video / "node_modules" / ".package-lock.json").read_text(encoding="utf-8"))["packages"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    needed = all(have.get(k, {}).get("version") == v.get("version")
+                 for k, v in want.items() if k and not (v.get("optional") or v.get("devOptional")))
+    return needed and all(want.get(k, {}).get("version") == v.get("version") for k, v in have.items())
 
 
 def install_video_tools() -> None:
     npm("ci", "--no-audit", "--no-fund")
-    want = hashlib.sha256((VIDEO / "package-lock.json").read_bytes()).hexdigest()
-    (VIDEO / "node_modules" / ".research-wrapped-lock").write_text(want)
 
 
 def npm(*args: str) -> None:

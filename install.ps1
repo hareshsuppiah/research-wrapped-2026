@@ -31,8 +31,8 @@ function Install-ResearchWrapped {
 	Write-Host '  - the video tools: Remotion and the packages it needs, from npmjs.com, and a'
 	Write-Host '    copy of Chrome with no window that Remotion uses to draw the frames'
 	Write-Host ''
-	Write-Host "That's about 1.5 GB. No administrator password is needed and nothing outside the folder"
-	Write-Host 'is changed. To remove everything later, delete the folder.'
+	Write-Host 'You need about 1.5 GB of free space. No administrator password is needed and nothing outside'
+	Write-Host 'the folder is changed. To remove everything later, delete the folder.'
 	Write-Host ''
 	if ($Ask) { [void](Read-Host 'Press Enter to continue, or Ctrl+C to stop') }
 

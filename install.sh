@@ -36,8 +36,8 @@ main() {
 	say "  - the video tools: Remotion and the packages it needs, from npmjs.com, and a"
 	say "    copy of Chrome with no window that Remotion uses to draw the frames"
 	say ""
-	say "That's about 1.5 GB. No administrator password is needed and nothing outside the folder"
-	say "is changed. To remove everything later, delete the folder."
+	say "You need about 1.5 GB of free space. No administrator password is needed and nothing outside"
+	say "the folder is changed. To remove everything later, delete the folder."
 	say ""
 	if [ -z "${RW_YES:-}" ]; then
 		printf 'Press Enter to continue, or Ctrl+C to stop. '

@@ -1,6 +1,7 @@
 # Runs on every push: the tests and the nine simulated readers on Windows, macOS and Linux,
 # then a still frame of the demo video on each, so a break on any of them shows up here.
-# The installer job runs install.sh or install.ps1 into an empty folder, twice (install, then update).
+# The installer job runs install.sh or install.ps1 into an empty folder, twice (install, then update),
+# then makes a still of the video inside that folder with the Node.js the installer fetched.
 name: tests
 
 on:
@@ -50,12 +51,14 @@ jobs:
         os: [windows-latest, macos-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     env:
-      RW_DIR: ${{ runner.temp }}/Research Wrapped
       RW_SOURCE: ${{ github.workspace }}
       RW_YES: "1"
       RW_ARGS: --config examples/demo.toml --no-video
     steps:
       - uses: actions/checkout@v4
+      - name: An empty folder whose name has a space, like the real one
+        shell: bash
+        run: echo "RW_DIR=$RUNNER_TEMP/Research Wrapped" >> "$GITHUB_ENV"
       - name: Install and run (Mac, Linux)
         if: runner.os != 'Windows'
         run: sh install.sh && sh install.sh
@@ -65,6 +68,33 @@ jobs:
         run: |
           Get-Content install.ps1 -Raw | Invoke-Expression
           Get-Content install.ps1 -Raw | Invoke-Expression
+      # The installed folder's name has a space in it, and wrapped.py uses the installer's own
+      # Node.js, so make a still there the way a first run would (a full render takes too long)
+      - name: Video tools and a still, from the installed folder (Mac, Linux)
+        if: runner.os != 'Windows'
+        run: |
+          cd "$RW_DIR/video"
+          export PATH="$RW_DIR/.tools/node/bin:$PATH" npm_config_cache="$RW_DIR/.tools/npm-cache"
+          npm ci --no-audit --no-fund
+          npm run music
+          npm run still
+          test -s "$RW_DIR/out/still.png"
+      - name: Video tools and a still, from the installed folder (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $env:Path = "$env:RW_DIR\.tools\node;$env:Path"
+          $env:npm_config_cache = "$env:RW_DIR\.tools\npm-cache"
+          Set-Location "$env:RW_DIR\video"
+          foreach ($step in @('ci --no-audit --no-fund', 'run music', 'run still')) {
+            & npm.cmd @($step -split ' ')
+            if ($LASTEXITCODE) { throw "npm $step failed" }
+          }
+          if (-not (Test-Path "$env:RW_DIR\out\still.png")) { throw 'No still was made.' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installed-still-${{ matrix.os }}
+          path: ${{ env.RW_DIR }}/out/still.png
       - name: Everything stayed in the folder
         shell: bash
         run: |

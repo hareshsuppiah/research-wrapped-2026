@@ -10,7 +10,7 @@ I've tested it on papers from all 26 OpenAlex fields, from Arts and Humanities t
 
 ## Make yours
 
-You don't need coding skills or a GitHub account. You paste one line into Terminal (Mac) or PowerShell (Windows), and it does the rest. The first run takes 10 to 20 minutes, mostly downloads.
+You don't need coding skills or a GitHub account. You paste one line into Terminal (Mac) or PowerShell (Windows), and it does the rest. The first run takes 10 to 20 minutes, mostly downloads. You need about 1.5 GB of free space ([what that's for](#what-gets-installed)).
 
 **If you want the whole year, start with [Going back further than three months](#going-back-further-than-three-months).** Your browser keeps only about three months of history, so a run in December covers roughly September onwards. Google may be able to send you more, but the export takes a few minutes to a few hours to arrive. You can make a video while you wait and run it again once the export arrives.
 
@@ -73,7 +73,7 @@ Everything goes into one folder called `Research Wrapped`, in your home folder o
 | Chrome Headless Shell | A copy of Chrome with no window, which Remotion uses to draw each frame | Remotion's download server, or Google's Chrome for Testing on some computers | 460 MB |
 | Download caches | Make updates quicker | The same places | 100 MB |
 
-That's about 1.3 GB, measured on a Mac, plus your videos. The installer doesn't need an administrator password. It doesn't change your PATH or shell settings, writes nothing outside the folder apart from temporary files while it works, and leaves nothing running in the background. You can read everything it does in [install.sh](install.sh) (Mac) and [install.ps1](install.ps1) (Windows) before you paste the line.
+That's about 1.3 GB, measured on a Mac. Each video adds about 85 MB, so leave about 1.5 GB free. The installer doesn't need an administrator password. It doesn't change your PATH or shell settings, writes nothing outside the folder apart from temporary files while it works, and leaves nothing running in the background. You can read everything it does in [install.sh](install.sh) (Mac) and [install.ps1](install.ps1) (Windows) before you paste the line.
 
 To remove it all, copy your video somewhere else, then delete the `Research Wrapped` folder.
 
@@ -288,7 +288,7 @@ uv run pytest
 
 The tests cover URL recognition across fields and countries (and everyday pages that must not count), DOI cleaning, proxy decoding, tab titles, each history format, time zones, own-name matching with accents, the first-run setup, keeping papers off the cards, the nine simulated readers and where browsers keep history on macOS, Windows and Linux. None of them use the internet.
 
-On every push, GitHub also runs the tests on Mac, Windows and Linux, renders a frame of the demo video on each, and runs the installer into an empty folder twice (install, then update).
+On every push, GitHub also runs the tests on Mac, Windows and Linux, renders a frame of the demo video on each, and runs the installer into an empty folder twice (install, then update), then renders a frame of the video in that folder.
 
 ## Credits and licence
 
