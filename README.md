@@ -12,7 +12,7 @@ I've tested it on papers from all 26 OpenAlex fields, from Arts and Humanities t
 
 You don't need coding skills. You'll copy and paste a few commands, and I give you each one below. The first run takes about 20 minutes, mostly waiting for downloads.
 
-**Want the whole year? Start this first.** Your browser keeps only about three months of history, so a run in December covers roughly September onwards. Google may be able to send you more, but the export takes anywhere from a few minutes to a few hours to arrive, so ask for it before you begin: see [Going back further than three months](#going-back-further-than-three-months). You can make a video while you wait and run it again once the export arrives.
+**If you want the whole year, start with [Going back further than three months](#going-back-further-than-three-months).** Your browser keeps only about three months of history, so a run in December covers roughly September onwards. Google may be able to send you more, but the export takes a few minutes to a few hours to arrive. You can make a video while you wait and run it again once the export arrives.
 
 I built this on a Mac. I've covered Windows with automated tests, but I haven't tried it on a real Windows PC yet, so if something breaks there, please [open an issue](https://github.com/hareshsuppiah/research-wrapped-2026/issues).
 
@@ -105,9 +105,9 @@ Browsers delete history older than about 90 days, so a run in December misses mo
 
 4. Run `uv run python wrapped.py` again.
 
-A **My Activity** export (tick **My Activity** instead of Chrome, and choose JSON format) works too, and may go back further, depending on your account's activity settings.
+A My Activity export also works, and may go back further depending on your account's activity settings. In Takeout, tick **My Activity** instead of **Chrome** and choose JSON format.
 
-If you save papers in Zotero, that's another way back. Choose **File → Export Library**, pick **CSV** and save the file. List it after `doi_files =` in `config.toml`, the same way as above. The date you added each paper counts as the day you read it. Another reference manager works too, if it can save a CSV with a `DOI` column and a `Date Added` column.
+If you save papers in Zotero, you can include your library as well. Choose **File → Export Library**, pick **CSV** and save the file. List it after `doi_files =` in `config.toml`, the same way as above. The date you added each paper counts as the day you read it. Another reference manager works too, if it can save a CSV with a `DOI` column and a `Date Added` column.
 
 You can use all of these together. A paper that turns up in more than one place is counted once.
 
@@ -117,9 +117,9 @@ No. Lookups are anonymous. There's no account or key built in, and you don't nee
 
 OpenAlex has two kinds of lookup. Fetching one paper or institution by its ID (a DOI, a PubMed ID) is free and unlimited. Searches and long lists come out of a small daily budget, shared by everyone on your network, so on a busy university network other people can use it up.
 
-So the script fetches every paper and institution one at a time, the free way. A page with only a title goes to Crossref first, which is also free, to find its DOI. Only titles Crossref doesn't know need an OpenAlex search. If the day's budget is already used up, those few pages are skipped, the video is made anyway, and the script tells you how many to add by running it again after midnight UTC. Every answer is saved in `data/cache`, so the same lookup never counts twice.
+So the script fetches every paper and institution one at a time, the free way. For a page with only a title, it checks Crossref first (also free) to find the DOI. Only titles Crossref doesn't know need an OpenAlex search. If the day's budget is already used up, the script skips those few pages, makes the video anyway and tells you how many were left out so you can run it again after midnight UTC to add them. Every answer is saved in `data/cache`, so the same lookup never counts twice.
 
-If you read a lot, or you're on a network with several users (a university, say), you can get a free key from [openalex.org](https://openalex.org) and set it as an environment variable called `OPENALEX_API_KEY`. A key gives you ten times the free budget, just for you, so no title is ever skipped. You can also set `OPENALEX_MAILTO` to your email address. That's optional and tells OpenAlex who to contact if something goes wrong.
+If you read a lot, or you're on a network with several users (a university, say), you can get a free key from [openalex.org](https://openalex.org) and set it as an environment variable called `OPENALEX_API_KEY`. A key gives you ten times the free budget, not shared with your network, so no title is ever skipped. You can also set `OPENALEX_MAILTO` to your email address. That's optional and tells OpenAlex who to contact if something goes wrong.
 
 ## How it works
 
@@ -160,7 +160,7 @@ Visits are grouped by identifier, then looked up:
 
 - DOIs, PubMed IDs and PubMed Central IDs are fetched from OpenAlex one at a time. Fetching a single work is free, so these never use the daily budget.
 - PIIs are tried through Crossref. Crossref often doesn't know them, so most of these papers are found by title instead.
-- Titles go to Crossref's title search first, because it's free and its records include translated titles. A match is then fetched from OpenAlex by its DOI, which is also free. Only titles Crossref doesn't know go to OpenAlex search, which uses the daily budget and is skipped once it runs out. Either way, a result counts only if it is at least 85% similar to the tab title, or starts with the same 20 or more characters (tab titles are often cut short).
+- Titles go to Crossref's title search first, because it's free and its records include translated titles. A match is then fetched from OpenAlex by its DOI, which is also free. Only titles Crossref doesn't know go to OpenAlex search, which uses the daily budget; once the budget runs out, remaining titles are skipped. Either way, a result counts only if it is at least 85% similar to the tab title, or starts with the same 20 or more characters (tab titles are often cut short).
 - Anything that fails by identifier gets a second try by title.
 
 Each match gives the full record: authors, their institutions and countries, journal, publication date, topics and citation count. Visits to the same paper through different URLs merge on the OpenAlex ID. Crossref supplies a second citation count, because OpenAlex can lag behind. Institutions are fetched one at a time (also free), with their coordinates for the globe.
@@ -227,7 +227,7 @@ To use a different settings file, add `--config path/to/file.toml`, or set `RW_C
 
 ## Music
 
-The video comes with its own soundtrack, an upbeat 120 BPM synth track. Before each render, `video/scripts/make-music.mjs` writes it from scratch, note by note. No samples or recordings go into it, so there's no one to license it from and nothing to credit, and the code that makes it is MIT licensed like the rest. Cards change on the beat, a soft swish marks each change, and the music fades out over the last two seconds.
+The video comes with its own soundtrack, an upbeat 120 BPM synth track. Before each render, `video/scripts/make-music.mjs` writes it from scratch, note by note. No samples or recordings go into it, so there's no one to license it from and nothing to credit. The code that makes it is MIT licensed like the rest. Cards change on the beat, a soft swish marks each change, and the music fades out over the last two seconds.
 
 To use your own track instead, save it in the `video/public` folder as `music.mp3` (or `music.m4a` or `music.wav`) and run `uv run python wrapped.py` again. Only use music you have the rights to. A 120 BPM track keeps the cards on the beat. Git ignores the file, so it stays on your computer.
 
@@ -277,7 +277,7 @@ uv run pytest
 
 The tests cover URL recognition across fields and countries (and everyday pages that must not count), DOI cleaning, proxy decoding, tab titles, each history format, time zones, own-name matching with accents, the first-run setup, the nine simulated readers and where browsers keep history on macOS, Windows and Linux. None of them use the internet.
 
-## Credits and license
+## Credits and licence
 
 The code is MIT licensed (see `LICENSE`).
 
@@ -285,6 +285,6 @@ The code is MIT licensed (see `LICENSE`).
 - Archivo is under the SIL Open Font License (`video/public/fonts/OFL.txt`).
 - The music is made by `video/scripts/make-music.mjs`, which is MIT licensed like the rest of the code.
 - Country shapes come from [world-atlas](https://github.com/topojson/world-atlas) (Natural Earth).
-- Video rendering uses [Remotion](https://www.remotion.dev), which has its own license. It's free for individuals and companies of up to three people; larger companies need a company license. See [remotion.dev/license](https://www.remotion.dev/license).
+- Video rendering uses [Remotion](https://www.remotion.dev), which has its own licence. It's free for individuals and companies of up to three people; larger companies need a company licence. See [remotion.dev/license](https://www.remotion.dev/license).
 
 This is an independent project. It isn't affiliated with or endorsed by Spotify, and it uses none of Spotify's names, logos or fonts in the video.

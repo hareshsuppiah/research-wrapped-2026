@@ -225,7 +225,7 @@ def main(cfg: config.Config | None = None) -> tuple[dict, list[str]]:
     ages = [YEAR - p["year"] for p in papers if p["year"]]
     new_share = sum(p["year"] == YEAR for p in papers) / len(papers)
     if top_share >= 0.5:
-        persona = ("The Deep Diver", f"{top_share:.0%} of your reading lived in one world: {named[0]['name']}.")
+        persona = ("The Deep Diver", f"{top_share:.0%} of your reading was {named[0]['name']}.")
     elif ages and statistics.median(ages) >= 8:
         persona = ("The Time Traveller", "You keep going back to the foundations.")
     elif len(fields) >= 6 and top_share < 0.4:
@@ -234,7 +234,7 @@ def main(cfg: config.Config | None = None) -> tuple[dict, list[str]]:
     elif new_share >= 0.4:
         persona = ("The Early Adopter", "If it came out this year, you'd already read it.")
     else:
-        persona = ("The Curator", "A little of everything, chosen with care.")
+        persona = ("The Curator", "No single topic took over your year.")
 
     events = [e for p in papers for e in p["events"]]
     span = sorted(e["time"][:10] for e in events)
