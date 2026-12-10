@@ -249,8 +249,8 @@ def clean_doi(doi: str) -> str:
 def extract(url: str, rules: Rules = Rules()) -> tuple[str, str, str] | None:
     """Return (host, id_type, id_value) if the URL looks like a paper, else None.
 
-    id_type is doi, pmid, pmcid, pii, or title (no ID in the URL, but the page
-    title should name the paper).
+    id_type is doi, pmid, pmcid, pii, hk (a Human Kinetics journal/volume/issue/page), or
+    title (no ID in the URL, but the page title should name the paper).
     """
     try:
         parts = urlsplit(url)
@@ -325,6 +325,16 @@ def extract(url: str, rules: Rules = Rules()) -> tuple[str, str, str] | None:
             re.search(r"/(S\d{4}-\d{3}[\dX]\(\d{2}\)\d{5}-[\dX])", path, re.I)
         if m:
             return host, "pii", re.sub(r"[-()]", "", m.group(1)).upper()
+    if host.endswith("ssrn.com"):  # abstract_id=7363280, or a download named 7363280.pdf / ssrn-7363280.pdf
+        m = re.fullmatch(r"\d{5,9}", (qs.get("abstract_id") or qs.get("abstractId") or [""])[0]) \
+            or re.search(r"ssrn[-_](?:id)?(\d{5,9})", path + " " + unquote(parts.query), re.I) \
+            or (re.search(r"/(\d{5,9})\.pdf$", path) if host == "download.ssrn.com" else None)
+        if m:
+            return host, "doi", f"10.2139/ssrn.{m.group(m.lastindex or 0)}"
+    if host == "journals.humankinetics.com":  # /view/journals/ijspp/18/10/article-p1219.xml, or its PDF
+        m = re.search(r"/journals/([a-z]+)/(\d+)/(\d+)/article-p(\d+)\.(?:xml|pdf)$", path)
+        if m:
+            return host, "hk", "/".join(m.groups())
     if article_page(host, path):
         return host, "title", ""
     return None

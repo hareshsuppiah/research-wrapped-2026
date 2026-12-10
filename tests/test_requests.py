@@ -135,3 +135,14 @@ def test_title_unknown_to_crossref_falls_back_to_openalex_search(fake):
                  Response({"results": [{"id": "W2", "display_name": title}]}))
     assert resolve.by_title(title)["id"] == "W2"
     assert "search=" in calls[1]
+
+
+def test_human_kinetics_page_found_by_volume_issue_and_page(fake):
+    """Only the item matching the journal, volume, issue and first page is used."""
+    calls = fake(Response({"message": {"items": [
+        {"DOI": "10.1123/jab.2023-0001", "volume": "18", "issue": "10", "page": "1219-1225"},  # another journal
+        {"DOI": "10.1123/ijspp.2023-0200", "volume": "18", "issue": "10", "page": "1300-1310"},  # another page
+        {"DOI": "10.1123/IJSPP.2023-0109", "volume": "18", "issue": "10", "page": "1219-1224"},
+    ]}}))
+    assert resolve.hk_to_doi("ijspp/18/10/1219") == "10.1123/ijspp.2023-0109"
+    assert "api.crossref.org" in calls[0] and "prefix:10.1123" in calls[0]

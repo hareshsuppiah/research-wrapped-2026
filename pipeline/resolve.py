@@ -157,6 +157,21 @@ def pii_to_doi(pii: str) -> str | None:
     return items[0]["DOI"].lower() if items else None
 
 
+def hk_to_doi(value: str) -> str | None:
+    """A Human Kinetics article ("ijspp/18/10/1219": journal, volume, issue, first page) -> DOI.
+    Their article URLs carry no DOI. Crossref (free) is asked, and only an answer that matches
+    all four, with the journal's code in the DOI, is used."""
+    code, vol, issue, page = value.split("/")
+    q = urllib.parse.quote(f"{code} {vol} {issue} {page}")
+    data = get_json(f"https://api.crossref.org/works?filter=prefix:10.1123&query.bibliographic={q}"
+                    "&rows=20&select=DOI,volume,issue,page")
+    for it in (data or {}).get("message", {}).get("items", []):
+        if (it.get("volume"), it.get("issue")) == (vol, issue) and (it.get("page") or "").split("-")[0] == page \
+                and f"/{code}." in it.get("DOI", "").lower():
+            return it["DOI"].lower()
+    return None
+
+
 def crossref_date(msg: dict) -> str | None:
     """Earliest full (year-month-day) date Crossref has for when the work came out."""
     days = []
@@ -294,9 +309,9 @@ def main(cfg: config.Config | None = None) -> None:
 
     works_by_key: dict[tuple[str, str], dict] = {}
 
-    # PII -> DOI via Crossref, then treat as DOI
-    for (t, v) in [k for k in groups if k[0] == "pii"]:
-        doi = pii_to_doi(v)
+    # PII and Human Kinetics pages -> DOI via Crossref, then treat as DOI
+    for (t, v) in [k for k in groups if k[0] in ("pii", "hk")]:
+        doi = pii_to_doi(v) if t == "pii" else hk_to_doi(v)
         if doi:
             groups[("doi", doi)].extend(groups.pop((t, v)))
 

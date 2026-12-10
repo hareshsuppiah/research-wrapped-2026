@@ -39,6 +39,13 @@ def test_clean_doi(raw, doi):
      ("www.sciencedirect.com", "pii", "S0092867412012345")),
     ("https://journals.humankinetics.com/view/journals/ijspp/aop/article-10.1123-ijspp.2023-0254/article-10.1123-ijspp.2023-0254.xml",
      ("journals.humankinetics.com", "doi", "10.1123/ijspp.2023-0254")),
+    ("https://journals.humankinetics.com/view/journals/ijspp/18/10/article-p1219.xml",
+     ("journals.humankinetics.com", "hk", "ijspp/18/10/1219")),
+    ("https://journals-humankinetics-com.ez.library.latrobe.edu.au/downloadpdf/view/journals/ijspp/20/9/article-p1239.pdf",
+     ("journals.humankinetics.com", "hk", "ijspp/20/9/1239")),
+    ("https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7363280", ("papers.ssrn.com", "doi", "10.2139/ssrn.7363280")),
+    ("https://download.ssrn.com/2026/8/28/7363280.pdf?response-content-disposition=attachment%3B%20filename%3Dssrn-7363280.pdf",
+     ("download.ssrn.com", "doi", "10.2139/ssrn.7363280")),
     ("https://academic.oup.com/sleep/article/47/1/zsad300/7456789", ("academic.oup.com", "title", "")),
     # through a library proxy
     ("https://www-sciencedirect-com.ezproxy.example.edu/science/article/pii/S0092867412012345",
