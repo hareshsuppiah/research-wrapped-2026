@@ -20,7 +20,7 @@ openalex_ids = []           # e.g. ["A5023888391"]
 browsers = "auto"
 # Extra history databases: a Chromium "History" file or a Firefox places.sqlite.
 history_files = []
-# Google Takeout exports (Chrome/BrowserHistory.json or My Activity JSON).
+# Google Takeout exports (Chrome/History.json or My Activity's MyActivity.json).
 # Browsers only keep about 90 days locally; Takeout can reach further back.
 takeout_files = []
 # CSVs with a "DOI" column and a date column such as "Date Added". A Zotero CSV export

@@ -151,6 +151,24 @@ def test_takeout_formats(tmp_path):
     assert b[0]["title"] == "Attention Is All You Need"
 
 
+def test_takeout_with_only_synced_tabs(tmp_path, capsys):
+    # Newer Chrome exports can have no history, only each synced device's open tabs
+    when = int(datetime(YEAR, 11, 3, 9, tzinfo=timezone.utc).timestamp() * 1000)
+    f = tmp_path / "History.json"
+    f.write_text(json.dumps({"Browser History": [], "Typed Url": [], "Session": [
+        {"session_tag": "phone", "tab": {"navigation": [
+            {"virtual_url": "https://www.nature.com/articles/nature14539", "title": "Deep learning",
+             "timestamp_msec": str(when)},
+            {"virtual_url": "https://www.google.com/search?q=sleep", "title": "sleep - Google Search",
+             "timestamp_msec": str(when + 1000)},
+        ]}},
+        {"session_tag": "laptop"},  # a device with no tabs
+    ]}))
+    rows = harvest.takeout_events(f, START, END, Rules())
+    assert [(r["id_value"], r["time"][:10]) for r in rows] == [("10.1038/nature14539", f"{YEAR}-11-03")]
+    assert "no browsing history" in capsys.readouterr().out
+
+
 def test_doi_file_zotero_style(tmp_path):
     f = tmp_path / "zotero.csv"
     f.write_text('"Title","DOI","Date Added"\n'

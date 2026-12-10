@@ -105,18 +105,24 @@ Steps 1 to 5 under "What happens next" are the same. On Windows, close your brow
 Browsers delete history older than about 90 days, so a run in December misses most of the year. If you use Chrome with sync turned on, Google may have more:
 
 1. Go to [takeout.google.com](https://takeout.google.com), click **Deselect all**, tick **Chrome** and click through to **Create export**.
-2. When the email arrives, download the ZIP and unzip it. Inside is `Takeout/Chrome/BrowserHistory.json`.
+2. When the email arrives, download the ZIP and unzip it. Inside is `Takeout/Chrome/History.json` (older exports call it `BrowserHistory.json`).
 3. Open `config.toml` in the `Research Wrapped` folder (with TextEdit or Notepad) and list the file after `takeout_files =`, for example:
 
    ```toml
-   takeout_files = ["~/Downloads/Takeout/Chrome/BrowserHistory.json"]
+   takeout_files = ["~/Downloads/Takeout/Chrome/History.json"]
    ```
 
    Use forward slashes `/`, even on Windows. `~` means your home folder.
 
 4. Paste the install line again (or run `uv run python wrapped.py` if you set it up yourself).
 
-A My Activity export also works, and may go back further depending on your account's activity settings. In Takeout, tick **My Activity** instead of **Chrome** and choose JSON format.
+The Chrome export may have no browsing history in it, only the tabs open on your synced devices. The program still uses those tabs, but they rarely go back more than a few weeks. If it says the export has no browsing history, try My Activity instead:
+
+1. Go to [myactivity.google.com](https://myactivity.google.com) and filter by Chrome. If you can see visits from early in the year, an export will have them.
+2. In Takeout, click **Deselect all** and tick **My Activity**. Under **All activity data included**, keep only **Chrome**. Under **Multiple formats**, choose **JSON**.
+3. List `Takeout/My Activity/Chrome/MyActivity.json` after `takeout_files =`, as above.
+
+My Activity only has Chrome visits if **Web & App Activity** was on and its Chrome history option was ticked.
 
 If you save papers in Zotero, you can include your library as well. Choose **File → Export Library**, pick **CSV** and save the file. List it after `doi_files =` in `config.toml`, the same way as above. The date you added each paper counts as the day you read it. Another reference manager works too, if it can save a CSV with a `DOI` column and a `Date Added` column.
 

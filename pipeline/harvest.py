@@ -439,9 +439,23 @@ def history_events(label: str, db: Path, start: datetime, end: datetime, rules: 
 
 
 def takeout_events(path: Path, start: datetime, end: datetime, rules: Rules) -> list[dict]:
-    """Google Takeout: Chrome/BrowserHistory.json or My Activity (Chrome) MyActivity.json."""
+    """Google Takeout: Chrome/History.json (once BrowserHistory.json) or My Activity's MyActivity.json.
+
+    A Chrome export can have no browsing history at all, only the tabs open on each synced
+    device ("Session"). Each of those tabs keeps the pages visited in it, with times, so they
+    count too. Visits your browser also has are merged later by dedupe().
+    """
     data = json.loads(path.read_text(encoding="utf-8"))
-    items = data.get("Browser History", []) if isinstance(data, dict) else data
+    items = list(data.get("Browser History") or []) if isinstance(data, dict) else data
+    if isinstance(data, dict):
+        if not items:
+            print(f"  {path.name} has no browsing history, only the tabs open on your synced devices.")
+            print("  A My Activity export may go back further: see 'Going back further than three months' in the README.")
+        for s in data.get("Session") or []:
+            for nav in (s.get("tab") or {}).get("navigation") or []:
+                if str(nav.get("timestamp_msec") or "").isdigit():
+                    items.append({"url": nav.get("virtual_url"), "title": nav.get("title"),
+                                  "time_usec": int(nav["timestamp_msec"]) * 1000})
     rows = []
     for it in items:
         url = it.get("url") or it.get("titleUrl") or ""
