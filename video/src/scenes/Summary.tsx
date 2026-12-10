@@ -79,11 +79,6 @@ export const Summary: React.FC = () => {
 					<div style={{...wide(56, 800), color: C.lime}}>{data.persona.name}</div>
 				</Rise>
 			</div>
-			<Rise delay={44} style={{position: 'absolute', left: 0, right: 0, bottom: 110, textAlign: 'center'}}>
-				<div style={{...body(22, 500), color: C.dim}}>
-					{data.source} + OpenAlex
-				</div>
-			</Rise>
 		</Story>
 	);
 };
