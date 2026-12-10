@@ -6,17 +6,40 @@ Every December your music app shows you what you listened to. I wanted the same 
 
 Research Wrapped scans your browser history on your own computer, picks out the visits that were research papers, looks each one up in [OpenAlex](https://openalex.org) (a free, open catalogue of scholarly works) and makes a vertical video of about 80 seconds for LinkedIn, Instagram or TikTok. It shows your top papers, top authors, reading genres, the countries your reading came from, your oldest and most-cited reads and your reading personality.
 
-I've tested it on papers from all 26 OpenAlex fields, from Arts and Humanities to Veterinary. There's no account, key or server to set up, and your history stays on your computer.
+I've tested it on papers from all 26 OpenAlex fields, from Arts and Humanities to Veterinary. There's no account, key or server to set up, and your browser history is read on your own computer.
 
 ## Make yours
 
-You don't need coding skills or a GitHub account. You paste one line into Terminal (Mac) or PowerShell (Windows), and it does the rest. The first run takes 10 to 20 minutes, mostly downloads. You need about 1.5 GB of free space ([what that's for](#what-gets-installed)).
+You don't need coding skills or a GitHub account. There are two ways:
+
+- **With an AI agent.** If you use Claude Code, Codex or Antigravity, a skill installs everything and walks you through each step, including getting a full year of history from Google. The agent sees what the program prints, including the titles of papers you read, so they go to the company that runs the agent.
+- **In Terminal or PowerShell.** You paste one line and it does the rest. Everything stays on your computer.
+
+The first run takes 10 to 20 minutes, mostly downloads. You need about 1.5 GB of free space ([what that's for](#what-gets-installed)).
 
 **What it needs.** Run it on the computer you read papers on, because it reads the browser history on that computer. Browsers keep only about three months of history, so on its own a run in December covers roughly September onwards. For the whole year, you need Google's copy of your history: you read in Chrome, signed in to your Google account, with your Chrome history saved to that account, so that Google's export has it. [Going back further than three months](#going-back-further-than-three-months) shows how to check and export it. The export takes a few minutes to a few hours to arrive, so you can make a video while you wait and run it again when the export arrives.
 
 I built this on a Mac. I've covered Windows with automated tests, but I haven't tried it on a real Windows PC yet, so if something breaks there, please [open an issue](https://github.com/hareshsuppiah/research-wrapped-2026/issues).
 
-### On a Mac
+### With an AI agent
+
+1. Give your agent this message:
+
+   ```
+   Install the research-wrapped skill from https://github.com/hareshsuppiah/research-wrapped-2026/tree/main/skills/research-wrapped
+   ```
+
+2. Open a new chat and type `/research-wrapped` (in Codex, `$research-wrapped`), or ask it to make your Research Wrapped.
+
+Before it starts, the agent tells you what it will see and asks you to agree. To install the skill yourself, copy the [skills/research-wrapped](skills/research-wrapped) folder into your agent's skills folder:
+
+| Agent | Skills folder |
+|---|---|
+| Claude Code | `~/.claude/skills/` |
+| Codex | `~/.agents/skills/` |
+| Antigravity | `~/.gemini/config/skills/` (older versions: `~/.gemini/antigravity/skills/`) |
+
+### In Terminal on a Mac
 
 1. Open **Terminal**: press Cmd + Space, type `Terminal` and press Enter.
 2. Paste this line and press Enter:
@@ -29,7 +52,7 @@ I built this on a Mac. I've covered Windows with automated tests, but I haven't 
 
 Your Mac may ask whether Terminal can open files in your Downloads folder. It looks there for PDFs of papers you've downloaded. Either answer works.
 
-### On Windows
+### In PowerShell on Windows
 
 1. Open **PowerShell**: click Start, type `PowerShell` and press Enter.
 2. Paste this line and press Enter:
@@ -276,7 +299,9 @@ uv run python validation/synth.py --render   # also renders every card for each 
 
 ## Privacy
 
-Only identifiers and titles leave your computer. DOIs, PubMed IDs, PIIs and tab titles from paper pages go to OpenAlex and Crossref, and so does your email address if you set `OPENALEX_MAILTO`. To take the picture on the top-paper card, the video step also opens that one paper's page, the same as clicking its DOI link (`page_picture = false` turns this off). Your browsing history, the names in your settings and everything else in `data/` stay on your computer.
+**In Terminal or PowerShell,** only identifiers and titles leave your computer. DOIs, PubMed IDs, PIIs and tab titles from paper pages go to OpenAlex and Crossref, and so does your email address if you set `OPENALEX_MAILTO`. To take the picture on the top-paper card, the video step also opens that one paper's page, the same as clicking its DOI link (`page_picture = false` turns this off). Your browsing history, the names in your settings and everything else in `data/` stay on your computer.
+
+**With an AI agent,** the program does the same, but the agent also sees what the program prints: the titles of papers you read, the papers your video names and your surname. They go to the company that runs the agent, as part of your chat. Your browser history file itself isn't uploaded.
 
 Before you post, check two things:
 

@@ -6,7 +6,8 @@
     uv run python wrapped.py --open       # open the video when it's ready (the installers use this)
 
 The first run asks for your surname, so your own papers are left out, and
-saves it in config.toml. Before the video is made, it lists the papers the
+saves it in config.toml (RW_NAMES="Surname" answers it in advance, for the
+installers and AI agents). Before the video is made, it lists the papers the
 video will name, so you can keep any of them off the cards.
 """
 
@@ -45,13 +46,15 @@ def first_run_settings() -> None:
         return
     text = (ROOT / "config.example.toml").read_text(encoding="utf-8")
     print("First run: making your settings file, config.toml.\n")
-    print("Papers you wrote are left out of the video. Type your surname as it appears")
-    print("on your papers (or several, separated by commas), then press Enter.")
-    print("Press Enter on its own to skip.")
-    try:
-        answer = input("> ").strip()
-    except EOFError:
-        answer = ""
+    answer = os.environ.get("RW_NAMES", "").strip()
+    if not answer:
+        print("Papers you wrote are left out of the video. Type your surname as it appears")
+        print("on your papers (or several, separated by commas), then press Enter.")
+        print("Press Enter on its own to skip.")
+        try:
+            answer = input("> ").strip()
+        except EOFError:
+            answer = ""
     names = [n.strip() for n in answer.split(",") if n.strip()]
     if names:
         text = text.replace("names = []", "names = " + json.dumps(names, ensure_ascii=False), 1)
@@ -92,6 +95,19 @@ def add_hidden(path: Path, papers: list[dict]) -> bool:
         return False
     path.write_text(new, encoding="utf-8")
     return True
+
+
+def list_named(cfg: config.Config, out: dict) -> None:
+    """When nobody is at the keyboard (an installer run, or an AI agent), list the named papers with their IDs."""
+    papers = named_papers(out)
+    if not papers:
+        return
+    print("\nThese papers are named in your video:\n")
+    for i, p in enumerate(papers, 1):
+        where = ", ".join(str(x) for x in (p.get("journal"), p.get("year")) if x)
+        print(f"  {i}. {p['title']}" + (f" ({where})" if where else "") + f"  [{p['id']}]")
+    print(f"\nTo keep any of them off the cards, add their IDs to `hide` under [privacy] in {cfg.source.name},")
+    print('for example hide = ["W123"], then run this again. They still count in your totals.')
 
 
 def review(cfg: config.Config, out: dict) -> config.Config:
@@ -181,6 +197,8 @@ def main() -> None:
     out, _ = stats.main(cfg)
     if interactive():
         cfg = review(cfg, out)
+    else:
+        list_named(cfg, out)
 
     if "--no-video" in sys.argv:
         print(f"\nDone. Your reading list is in {cfg.data_dir / 'review.csv'}.")

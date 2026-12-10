@@ -31,6 +31,17 @@ def test_first_run_can_be_skipped(tmp_path, monkeypatch):
     assert config.load(tmp_path / "config.toml").own_names == []
 
 
+def test_first_run_takes_surnames_from_rw_names(tmp_path, monkeypatch):
+    """How the installers and AI agents answer the question without a keyboard."""
+    shutil.copy(ROOT / "config.example.toml", tmp_path)
+    monkeypatch.setattr(wrapped, "ROOT", tmp_path)
+    monkeypatch.setattr(sys, "argv", ["wrapped.py"])
+    monkeypatch.setenv("RW_NAMES", "Nakamura, Smith")
+    monkeypatch.setattr("builtins.input", lambda _="": (_ for _ in ()).throw(AssertionError("asked anyway")))
+    wrapped.first_run_settings()
+    assert config.load(tmp_path / "config.toml").own_names == ["Nakamura", "Smith"]
+
+
 def test_first_run_leaves_existing_settings_alone(tmp_path, monkeypatch):
     (tmp_path / "config.toml").write_text("year = 2025\n", encoding="utf-8")
     monkeypatch.setattr(wrapped, "ROOT", tmp_path)
@@ -63,6 +74,12 @@ OUT = {
 
 def test_named_papers_in_card_order_without_repeats():
     assert [p["id"] for p in wrapped.named_papers(OUT)] == ["W1", "W2", "W3", "W4"]
+
+
+def test_unattended_run_lists_named_papers_with_ids(capsys):
+    wrapped.list_named(config.Config(source=Path("config.toml")), OUT)
+    out = capsys.readouterr().out
+    assert "1. First paper (Sleep, 2020)  [W1]" in out and "[W4]" in out and "hide" in out
 
 
 def test_hide_added_to_existing_line(tmp_path):
