@@ -12,5 +12,6 @@ Config.setVideoImageFormat("jpeg");
 Config.setOverwriteOutput(true);
 Config.setDefaultPremountInSeconds(2);
 
-// WebGL contour shader needs GPU-backed rendering
-Config.setChromiumOpenGlRenderer("angle");
+// The WebGL contour shader needs a GL renderer. Linux machines often have no usable GPU in
+// headless Chrome, so use SwiftShader there (software, slower, but always available).
+Config.setChromiumOpenGlRenderer(process.platform === "linux" ? "swangle" : "angle");

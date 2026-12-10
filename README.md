@@ -82,7 +82,8 @@ Peer review and journal submission sites are always left out, because manuscript
 | `can't read the history file while the browser is open` | Quit the browser completely (step 4) and run it again. |
 | `No paper visits found` | Check `year` in `config.toml`. If you read in a browser other than Chrome, Edge, Brave, Arc, Vivaldi or Firefox, see the limits below. |
 | The video only covers the last few months | Browsers only keep about 90 days of history. See the next section. |
-| `free daily budget for your network is used up` | Run it again after midnight UTC (that's when OpenAlex resets), or get a free key (see [Do I need an OpenAlex account?](#do-i-need-an-openalex-account)). Finished lookups are saved, so it carries on where it stopped. |
+| `pages had only a title ... left out for now` | Your video is still made, minus a few papers. Run it again after midnight UTC to add them, or get a free key (see [Do I need an OpenAlex account?](#do-i-need-an-openalex-account)). Finished lookups are saved, so it carries on where it stopped. |
+| `Can't reach OpenAlex` | Check your internet connection and try again later. |
 
 ## Going back further than three months
 
@@ -106,9 +107,11 @@ A **My Activity** export (tick **My Activity** instead of Chrome, and choose JSO
 
 No. Lookups are anonymous. There's no account or key built in, and you don't need to sign up.
 
-Without a key, OpenAlex gives each network a small free budget every day, shared by everyone on that connection. Most papers cost next to nothing: a page with a DOI is looked up in batches of 40, and a single paper fetched by its DOI or PubMed ID is free. Pages with only a title are the expensive kind, because an OpenAlex title search costs ten times a batch. So titles go to Crossref first, which is free, and OpenAlex searches only the titles Crossref doesn't know. The free budget covers about 100 of those searches a day. Every answer is saved in `data/cache`, so the same lookup never counts twice.
+OpenAlex has two kinds of lookup. Fetching one paper or institution by its ID (a DOI, a PubMed ID) is free and unlimited. Searches and long lists come out of a small daily budget, shared by everyone on your network, so on a busy university network other people can use it up.
 
-If you read a lot, or you're on a network with several users (a university, say), you can get a free key from [openalex.org](https://openalex.org) and set it as an environment variable called `OPENALEX_API_KEY`. A key gives you ten times the free budget, just for you. You can also set `OPENALEX_MAILTO` to your email address. That's optional and tells OpenAlex who to contact if something goes wrong.
+So the script fetches every paper and institution one at a time, the free way. A page with only a title goes to Crossref first, which is also free, to find its DOI. Only titles Crossref doesn't know need an OpenAlex search. If the day's budget is already used up, those few pages are skipped, the video is made anyway, and the script tells you how many to add by running it again after midnight UTC. Every answer is saved in `data/cache`, so the same lookup never counts twice.
+
+If you read a lot, or you're on a network with several users (a university, say), you can get a free key from [openalex.org](https://openalex.org) and set it as an environment variable called `OPENALEX_API_KEY`. A key gives you ten times the free budget, just for you, so no title is ever skipped. You can also set `OPENALEX_MAILTO` to your email address. That's optional and tells OpenAlex who to contact if something goes wrong.
 
 ## How it works
 
@@ -147,13 +150,12 @@ chrome:Default,2026-03-01T09:12:44+11:00,www.nature.com,doi,10.1038/nature14539,
 
 Visits are grouped by identifier, then looked up:
 
-- DOIs go to OpenAlex in batches of 40 per request.
-- PubMed and PubMed Central IDs are looked up one at a time.
+- DOIs, PubMed IDs and PubMed Central IDs are fetched from OpenAlex one at a time. Fetching a single work is free, so these never use the daily budget.
 - PIIs are tried through Crossref. Crossref often doesn't know them, so most of these papers are found by title instead.
-- Titles go to Crossref's title search first, because it's free and its records include translated titles. A match is then fetched from OpenAlex by its DOI, which is also free. Only titles Crossref doesn't know go to OpenAlex search, which uses the daily budget. Either way, a result counts only if it is at least 85% similar to the tab title, or starts with the same 20 or more characters (tab titles are often cut short).
+- Titles go to Crossref's title search first, because it's free and its records include translated titles. A match is then fetched from OpenAlex by its DOI, which is also free. Only titles Crossref doesn't know go to OpenAlex search, which uses the daily budget and is skipped once it runs out. Either way, a result counts only if it is at least 85% similar to the tab title, or starts with the same 20 or more characters (tab titles are often cut short).
 - Anything that fails by identifier gets a second try by title.
 
-Each match gives the full record: authors, their institutions and countries, journal, publication date, topics and citation count. Visits to the same paper through different URLs merge on the OpenAlex ID. Crossref supplies a second citation count, because OpenAlex can lag behind. Institutions are fetched with their coordinates for the globe.
+Each match gives the full record: authors, their institutions and countries, journal, publication date, topics and citation count. Visits to the same paper through different URLs merge on the OpenAlex ID. Crossref supplies a second citation count, because OpenAlex can lag behind. Institutions are fetched one at a time (also free), with their coordinates for the globe.
 
 Your own papers are flagged on your computer, by matching against the author names in your settings. Your name is never sent anywhere. The match ignores accents and case, so `Müller` also finds `MULLER`, but it doesn't guess spellings: `Mueller` is a different name.
 
@@ -224,7 +226,7 @@ uv run python validation/fields.py --per-field 10                # needs the int
 uv run python validation/fields.py --per-field 10 --harvest-only # recognition only, no lookups
 ```
 
-**Simulated readers.** `validation/synth.py` invents nine readers and runs each through the stats and checks: a historian reading papers back to 1820, most with no affiliations; a particle physicist reading papers by 2,500-member collaborations; a clinician whose reading is mostly from their own hospital; a chemist reading authors whose names are written in Chinese, Japanese, Arabic and Greek; someone who read three papers all year; someone who read 2,500; a reader whose papers are all hidden; and records with missing dates, journals and affiliations. It also covers time zones from UTC−5 to UTC+13 and years other than this one.
+**Simulated readers.** `validation/synth.py` invents nine readers and runs each through the stats and checks: a historian reading papers back to 1820, most with no affiliations; a particle physicist reading papers by 2,500-member collaborations; a clinician whose reading is mostly from their own hospital; a chemist reading authors whose names are written in Chinese, Japanese, Arabic and Greek; someone who read three papers all year; someone who read 2,500; a reader whose papers are all hidden; and records with missing dates, journals and affiliations. It also covers time zones from UTC−8 to UTC+13 and years other than this one.
 
 ```bash
 uv run python validation/synth.py            # checks only

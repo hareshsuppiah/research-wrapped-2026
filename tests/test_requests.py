@@ -31,6 +31,7 @@ def fake(tmp_path, monkeypatch):
     monkeypatch.setattr(resolve.time, "sleep", lambda s: None)
     monkeypatch.setattr(resolve, "GAP", {"api.openalex.org": 0.15, "api.crossref.org": 1.0})
     monkeypatch.setattr(resolve, "NOTED", set())
+    monkeypatch.setattr(resolve, "BUDGET", {"out": False, "skipped": 0})
     calls = []
 
     def install(*replies):
@@ -62,11 +63,37 @@ def test_crossref_stays_busy_run_carries_on(fake, capsys):
     assert "busy" in capsys.readouterr().out
 
 
-def test_openalex_daily_budget_used_up_stops_with_a_clear_message(fake):
-    url = "https://api.openalex.org/works?filter=doi:10.1/z"
-    fake(too_many(url, {"x-ratelimit-remaining": "0"}))
-    with pytest.raises(SystemExit, match="daily budget"):
+def test_openalex_budget_used_up_skips_paid_requests_without_stopping(fake, monkeypatch):
+    monkeypatch.setattr(resolve, "BUDGET", {"out": False, "skipped": 0})
+    url = "https://api.openalex.org/works?search=sleep&per-page=5"
+    calls = fake(too_many(url, {"x-ratelimit-remaining": "8", "x-ratelimit-credits-required": "10",
+                                "retry-after": "84430"}))
+    assert resolve.get_json(url) is None  # no exit, no hour-long wait
+    assert resolve.BUDGET["out"] and len(calls) == 1
+
+
+def test_title_searches_skipped_once_the_budget_is_out(fake, monkeypatch):
+    monkeypatch.setattr(resolve, "BUDGET", {"out": True, "skipped": 0})
+    calls = fake(Response({"message": {"items": []}}))  # Crossref (free) is still asked
+    assert resolve.by_title("A Paper Crossref Has Never Heard Of, About Sleep") is None
+    assert resolve.BUDGET["skipped"] == 1 and not any("search=" in c for c in calls)
+
+
+def test_openalex_unreachable_stops_with_a_clear_message(fake):
+    url = "https://api.openalex.org/works/doi:10.1/x"
+    fake(*[OSError("network down") for _ in range(5)])
+    with pytest.raises(SystemExit, match="Can't reach OpenAlex"):
         resolve.get_json(url)
+
+
+def test_works_and_institutions_are_fetched_one_at_a_time(fake):
+    """Single lookups cost nothing from the shared daily budget; lists and searches do."""
+    calls = fake(Response({"id": "W1"}), Response({"id": "I1", "country_code": "AU"}))
+    resolve.by_doi("10.1038/nature14539")
+    resolve.institutions({"https://openalex.org/I1"})
+    assert calls[0].startswith("https://api.openalex.org/works/doi:10.1038/nature14539?")
+    assert calls[1].startswith("https://api.openalex.org/institutions/I1?")
+    assert not any("filter=" in c or "search=" in c for c in calls)
 
 
 def test_openalex_burst_limit_is_retried(fake):

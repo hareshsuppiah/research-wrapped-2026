@@ -60,9 +60,14 @@ def with_auth(url: str) -> str:
 GAP = {"api.openalex.org": 0.15, "api.crossref.org": 1.0}
 LAST: dict[str, float] = {}
 NOTED: set[str] = set()
-DAILY_LIMIT = ("OpenAlex's free daily budget for your network is used up.\n"
-               "Run this again after midnight UTC, or set OPENALEX_API_KEY (a free key at openalex.org gives ten times as much).\n"
-               "Finished lookups are saved, so it carries on where it stopped.")
+# OpenAlex costs, Dec 2026: fetching one work or institution by ID is free; a filtered list
+# costs $0.0001 and a search $0.001, from a $0.10 daily budget shared by everyone on your
+# network (a free API key gives you your own $1). So this script fetches everything one at a
+# time and only searches for titles Crossref doesn't know. When the budget runs out, those
+# searches are skipped and the run carries on.
+BUDGET = {"out": False, "skipped": 0}
+OUTAGE = ("Can't reach OpenAlex, so there's nothing to look the papers up in. Check your internet\n"
+          "connection and try again later. Finished lookups are saved, so it carries on where it stopped.")
 
 
 def pace(host: str) -> None:
@@ -81,6 +86,14 @@ def learn_gap(host: str, headers) -> None:
             GAP[host] = secs / n * 1.05
     except (TypeError, ValueError):
         pass
+
+
+def out_of_budget(headers) -> bool:
+    """OpenAlex refuses a request that costs more than what's left of today's budget."""
+    try:
+        return int(headers.get("x-ratelimit-credits-required")) > int(headers.get("x-ratelimit-remaining"))
+    except (TypeError, ValueError):
+        return False
 
 
 def retry_after(headers, attempt: int) -> float:
@@ -111,8 +124,9 @@ def get_json(url: str) -> dict | None:
                 f.write_text("null", encoding="utf-8")
                 return None
             if e.code == 429:
-                if host == "api.openalex.org" and e.headers.get("x-ratelimit-remaining") == "0":
-                    sys.exit(DAILY_LIMIT)
+                if host == "api.openalex.org" and out_of_budget(e.headers):
+                    BUDGET["out"] = True  # paid requests wait for tomorrow; free ones still work
+                    return None
                 learn_gap(host, e.headers)
                 time.sleep(retry_after(e.headers, attempt))
                 continue
@@ -120,28 +134,20 @@ def get_json(url: str) -> dict | None:
         except Exception:
             time.sleep(2 * (attempt + 1))
     if host == "api.openalex.org":
-        sys.exit("OpenAlex isn't answering. " + DAILY_LIMIT.split("\n", 1)[1])
+        sys.exit(OUTAGE)
     if host not in NOTED:  # Crossref only adds citation counts and dates: carry on without them
         NOTED.add(host)
         print(f"  {host} is busy; some extra details are skipped this run (rerun later to fill them in)")
     return None
 
 
-def batch_dois(dois: list[str]) -> dict[str, dict]:
-    found: dict[str, dict] = {}
-    for i in range(0, len(dois), 40):
-        chunk = dois[i : i + 40]
-        filt = "|".join(f"https://doi.org/{urllib.parse.quote(d, safe='/:().-_;')}" for d in chunk)
-        url = f"{OA}/works?filter=doi:{filt}&per-page=50&select={SELECT}"
-        data = get_json(url) or {}
-        for w in data.get("results", []):
-            if w.get("doi"):
-                found[w["doi"].lower().removeprefix("https://doi.org/")] = w
-    return found
-
-
 def single(path: str) -> dict | None:
+    """One work by DOI, PubMed ID or OpenAlex ID. Free, so it never touches the daily budget."""
     return get_json(f"{OA}/works/{path}?select={SELECT}")
+
+
+def by_doi(doi: str) -> dict | None:
+    return single(f"doi:{urllib.parse.quote(doi, safe='/:().-_;')}")
 
 
 def pii_to_doi(pii: str) -> str | None:
@@ -205,32 +211,35 @@ def crossref_title_doi(title: str) -> str | None:
 def by_title(title: str) -> dict | None:
     """Find a paper from its tab title. Costs: Crossref is free, and fetching one OpenAlex work
     by DOI is free, so try that first. An OpenAlex search costs ten times a DOI batch from the
-    shared daily budget, so it runs only when Crossref doesn't know the title."""
+    shared daily budget, so it runs only when Crossref doesn't know the title, and is skipped
+    once the budget is used up."""
     if not harvest.lookup_title(title):
         return None
     doi = crossref_title_doi(title)
     if doi:
-        work = single(f"doi:{urllib.parse.quote(doi, safe='/:().-_;')}")
+        work = by_doi(doi)
         if work:
             return work
+    if BUDGET["out"]:
+        BUDGET["skipped"] += 1
+        return None
     words = re.sub(r"[^\w\s-]", " ", title).split()
     q = urllib.parse.quote(" ".join(words)[:250])
-    results = (get_json(f"{OA}/works?search={q}&per-page=5&select={SELECT}") or {}).get("results", [])
+    data = get_json(f"{OA}/works?search={q}&per-page=5&select={SELECT}")
+    if data is None and BUDGET["out"]:
+        BUDGET["skipped"] += 1
+    results = (data or {}).get("results", [])
     scored = [(similarity(title, w.get("display_name", "")), w) for w in results]
     score, best = max(scored, key=lambda x: x[0], default=(0.0, None))
     return best if score >= 0.85 else None
 
 
 def institutions(ids: set[str]) -> dict[str, dict]:
+    """Each institution's country and coordinates, one at a time (free)."""
     out: dict[str, dict] = {}
-    ids_l = sorted(ids)
-    for i in range(0, len(ids_l), 50):
-        chunk = "|".join(x.rsplit("/", 1)[-1] for x in ids_l[i : i + 50])
-        data = get_json(
-            f"{OA}/institutions?filter=openalex:{chunk}&per-page=50"
-            "&select=id,display_name,country_code,geo,type"
-        ) or {}
-        for inst in data.get("results", []):
+    for i in sorted(ids):
+        inst = get_json(f"{OA}/institutions/{i.rsplit('/', 1)[-1]}?select=id,display_name,country_code,geo,type")
+        if inst:
             out[inst["id"]] = inst
     return out
 
@@ -290,10 +299,8 @@ def main(cfg: config.Config | None = None) -> None:
         if doi:
             groups[("doi", doi)].extend(groups.pop((t, v)))
 
-    doi_keys = [k for k in groups if k[0] == "doi"]
-    found = batch_dois([v for _, v in doi_keys])
-    for k in doi_keys:
-        w = found.get(k[1]) or single(f"doi:{k[1]}")
+    for k in [k for k in groups if k[0] == "doi"]:
+        w = by_doi(k[1])
         if w:
             works_by_key[k] = w
     for k in [k for k in groups if k[0] in ("pmid", "pmcid")]:
@@ -357,6 +364,10 @@ def main(cfg: config.Config | None = None) -> None:
     own = sum(p["own"] for p in papers.values())
     print(f"{len(groups)} candidates -> {len(papers)} papers ({own} own, excluded later), "
           f"{len(unresolved)} unresolved, {len(inst)} institutions -> {out}")
+    if BUDGET["skipped"]:
+        print(f"  {BUDGET['skipped']} pages had only a title that needed an OpenAlex search, and today's free\n"
+              "  budget for your network is used up, so they're left out for now. Run this again after\n"
+              "  midnight UTC to add them, or set OPENALEX_API_KEY (free at openalex.org).")
 
 
 if __name__ == "__main__":

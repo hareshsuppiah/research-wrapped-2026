@@ -97,8 +97,10 @@ void main(){
 
 type GLState = {gl: WebGLRenderingContext; loc: Record<string, WebGLUniformLocation | null>};
 
-const init = (canvas: HTMLCanvasElement): GLState => {
-	const gl = canvas.getContext('webgl', {preserveDrawingBuffer: true, antialias: false}) as WebGLRenderingContext;
+/** null when the browser has no WebGL (e.g. Linux without a graphics card and no software renderer). */
+const init = (canvas: HTMLCanvasElement): GLState | null => {
+	const gl = canvas.getContext('webgl', {preserveDrawingBuffer: true, antialias: false});
+	if (!gl) return null;
 	const compile = (type: number, src: string) => {
 		const s = gl.createShader(type)!;
 		gl.shaderSource(s, src);
@@ -138,13 +140,22 @@ export const Contours: React.FC<{
 	const {width, height, fps} = useVideoConfig();
 	const ref = useRef<HTMLCanvasElement>(null);
 	const state = useRef<GLState | null>(null);
+	const noGL = useRef(false);
 	// Half resolution: the field is soft anyway, and the grain reads as film grain
 	const W = Math.round((w ?? width) * 0.5);
 	const H = Math.round((h ?? height) * 0.5);
 
 	useLayoutEffect(() => {
-		if (!ref.current) return;
+		if (!ref.current || noGL.current) return;
 		if (!state.current) state.current = init(ref.current);
+		if (!state.current) {
+			// No WebGL: a still gradient in the same colours, so the video renders anyway
+			noGL.current = true;
+			const c = PALETTES[palette];
+			ref.current.style.background = `linear-gradient(160deg, ${c.join(', ')})`;
+			ref.current.style.opacity = '0.55';
+			return;
+		}
 		const {gl, loc} = state.current;
 		gl.viewport(0, 0, W, H);
 		gl.uniform2f(loc.uRes, W, H);
