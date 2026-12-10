@@ -26,6 +26,7 @@ import unicodedata
 import urllib.parse
 import urllib.request
 from collections import defaultdict
+from datetime import datetime, timedelta, timezone
 from difflib import SequenceMatcher
 from pathlib import Path
 
@@ -65,7 +66,7 @@ NOTED: set[str] = set()
 # network (a free API key gives you your own $1). So this script fetches everything one at a
 # time and only searches for titles Crossref doesn't know. When the budget runs out, those
 # searches are skipped and the run carries on.
-BUDGET = {"out": False, "skipped": 0}
+BUDGET: dict = {"out": False, "skipped": set()}  # skipped: titles left for another day
 OUTAGE = ("Can't reach OpenAlex, so there's nothing to look the papers up in. Check your internet\n"
           "connection and try again later. Finished lookups are saved, so it carries on where it stopped.")
 
@@ -221,13 +222,13 @@ def by_title(title: str) -> dict | None:
         if work:
             return work
     if BUDGET["out"]:
-        BUDGET["skipped"] += 1
+        BUDGET["skipped"].add(title)
         return None
     words = re.sub(r"[^\w\s-]", " ", title).split()
     q = urllib.parse.quote(" ".join(words)[:250])
     data = get_json(f"{OA}/works?search={q}&per-page=5&select={SELECT}")
     if data is None and BUDGET["out"]:
-        BUDGET["skipped"] += 1
+        BUDGET["skipped"].add(title)
     results = (data or {}).get("results", [])
     scored = [(similarity(title, w.get("display_name", "")), w) for w in results]
     score, best = max(scored, key=lambda x: x[0], default=(0.0, None))
@@ -365,9 +366,15 @@ def main(cfg: config.Config | None = None) -> None:
     print(f"{len(groups)} candidates -> {len(papers)} papers ({own} own, excluded later), "
           f"{len(unresolved)} unresolved, {len(inst)} institutions -> {out}")
     if BUDGET["skipped"]:
-        print(f"  {BUDGET['skipped']} pages had only a title that needed an OpenAlex search, and today's free\n"
-              "  budget for your network is used up, so they're left out for now. Run this again after\n"
-              "  midnight UTC to add them, or set OPENALEX_API_KEY (free at openalex.org).")
+        n = len(BUDGET["skipped"])
+        # The budget starts again at midnight UTC; say when that is on this computer's clock
+        reset = (datetime.now(timezone.utc) + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+        print(f"  {n} {'pages' if n > 1 else 'page'} with only a title needed an OpenAlex search, and today's free budget")
+        print(f"  for your network is used up, so {'they are' if n > 1 else 'it is'} left out for now:")
+        for t in sorted(BUDGET["skipped"])[:5]:
+            print(f"    {t[:90]}")
+        print(f"  Run this again after {reset.astimezone():%H:%M} your time to add {'them' if n > 1 else 'it'},"
+              " or set OPENALEX_API_KEY (free at openalex.org).")
 
 
 if __name__ == "__main__":

@@ -31,7 +31,7 @@ def fake(tmp_path, monkeypatch):
     monkeypatch.setattr(resolve.time, "sleep", lambda s: None)
     monkeypatch.setattr(resolve, "GAP", {"api.openalex.org": 0.15, "api.crossref.org": 1.0})
     monkeypatch.setattr(resolve, "NOTED", set())
-    monkeypatch.setattr(resolve, "BUDGET", {"out": False, "skipped": 0})
+    monkeypatch.setattr(resolve, "BUDGET", {"out": False, "skipped": set()})
     calls = []
 
     def install(*replies):
@@ -64,7 +64,7 @@ def test_crossref_stays_busy_run_carries_on(fake, capsys):
 
 
 def test_openalex_budget_used_up_skips_paid_requests_without_stopping(fake, monkeypatch):
-    monkeypatch.setattr(resolve, "BUDGET", {"out": False, "skipped": 0})
+    monkeypatch.setattr(resolve, "BUDGET", {"out": False, "skipped": set()})
     url = "https://api.openalex.org/works?search=sleep&per-page=5"
     calls = fake(too_many(url, {"x-ratelimit-remaining": "8", "x-ratelimit-credits-required": "10",
                                 "retry-after": "84430"}))
@@ -73,10 +73,10 @@ def test_openalex_budget_used_up_skips_paid_requests_without_stopping(fake, monk
 
 
 def test_title_searches_skipped_once_the_budget_is_out(fake, monkeypatch):
-    monkeypatch.setattr(resolve, "BUDGET", {"out": True, "skipped": 0})
+    monkeypatch.setattr(resolve, "BUDGET", {"out": True, "skipped": set()})
     calls = fake(Response({"message": {"items": []}}))  # Crossref (free) is still asked
     assert resolve.by_title("A Paper Crossref Has Never Heard Of, About Sleep") is None
-    assert resolve.BUDGET["skipped"] == 1 and not any("search=" in c for c in calls)
+    assert len(resolve.BUDGET["skipped"]) == 1 and not any("search=" in c for c in calls)
 
 
 def test_openalex_unreachable_stops_with_a_clear_message(fake):
