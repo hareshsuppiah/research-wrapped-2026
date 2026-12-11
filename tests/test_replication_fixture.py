@@ -9,6 +9,11 @@ from pathlib import Path
 import harvest
 import pytest
 
+# Windows can't set the process time zone, and has no time zone database without tzdata,
+# so replicate.py can't even be imported there
+if not hasattr(time, "tzset"):
+    pytest.skip("requires a configurable process time zone", allow_module_level=True)
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "validation"))
 from replicate import generate  # noqa: E402
 
