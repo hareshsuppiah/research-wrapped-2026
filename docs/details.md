@@ -92,7 +92,9 @@ If other people use up the shared budget, get a free key from [openalex.org](htt
 
 ## Use your own music
 
-Before each render, `video/scripts/make-music.mjs` writes the soundtrack note by note. It's an upbeat 120 BPM synth track. It uses no samples or recordings, so there's no separate music licence or credit. The code has an MIT licence. A soft swish marks each change of card on the beat. The music fades over the last two seconds.
+The video uses `video/public/default-music.m4a`, a track made with [Suno](https://suno.com) on a free plan. Suno owns it, so it isn't under the MIT licence. You can use it only for non-commercial purposes.
+
+If that file is missing, `video/scripts/make-music.mjs` writes a 120 BPM synth track note by note before the render. It uses no samples or recordings and has an MIT licence. A soft swish marks each change of card on the beat. The music fades over the last two seconds.
 
 To use your own track, save it in `video/public` as `music.mp3`, `music.m4a` or `music.wav`, then paste the install line again. Use music you have the rights to. A 120 BPM track keeps the cards on the beat. Git ignores the file, so it stays on your computer.
 
@@ -223,7 +225,7 @@ uv run python validation/check_replication.py "$run/home" "$run/install"
 - The tests cover Chrome's history paths on Linux, but I haven't run the program on a Linux machine myself.
 - OpenAlex sometimes lacks an affiliation or places an author in the wrong country. Papers the program couldn't identify are listed under `unresolved` in `data/papers.json`.
 - Many large publishers block automated visits. The top-paper picture then comes from an open copy, or the card shows a plain cover. In a test of 41 papers from more than 30 publishers, 29 got a picture.
-- Everyone gets the same built-in track. To add your own, see [Use your own music](#use-your-own-music).
+- Everyone gets the same track unless they add their own. See [Use your own music](#use-your-own-music).
 
 ## Run the tests
 
@@ -241,7 +243,7 @@ The code is available under the MIT licence in `LICENSE`.
 
 - Paper records come from [OpenAlex](https://openalex.org) (CC0) and [Crossref](https://www.crossref.org).
 - Archivo is under the SIL Open Font License (`video/public/fonts/OFL.txt`).
-- The soundtrack comes from `video/scripts/make-music.mjs` under the same MIT licence.
+- The music (`video/public/default-music.m4a`) was made with [Suno](https://suno.com) on a free plan. Suno owns it. Use it only for non-commercial purposes. The fallback track from `video/scripts/make-music.mjs` is under the MIT licence.
 - Country shapes come from [world-atlas](https://github.com/topojson/world-atlas) (Natural Earth).
 - [Remotion](https://www.remotion.dev) renders the video. It's free for individuals and companies of up to three people. Larger companies need a company licence. See [remotion.dev/license](https://www.remotion.dev/license).
 

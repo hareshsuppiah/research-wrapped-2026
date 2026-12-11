@@ -74,7 +74,8 @@ const Progress: React.FC = () => {
 };
 
 /**
- * The music: your own track if you saved one as public/music.mp3 (or .m4a, .wav), otherwise the
+ * The music: your own track if you saved one as public/music.mp3 (or .m4a, .wav), otherwise
+ * public/default-music.m4a (made with Suno on a free plan: non-commercial use only), otherwise the
  * built-in one that scripts/make-music.mjs writes before each render. It fades out over the last
  * two seconds. A soft swish marks each card change, peaking on the beat as the new card lands.
  * LEVEL sets how loud it all is: 0.6 (about 4 dB down) puts a typical track at about -19 LUFS,
@@ -84,7 +85,9 @@ const LEVEL = 0.6;
 const Soundtrack: React.FC = () => {
 	const {durationInFrames} = useVideoConfig();
 	const files = getStaticFiles().map((f) => f.name);
-	const music = files.find((n) => /^music\.(mp3|m4a|aac|wav|ogg)$/i.test(n)) ?? files.find((n) => n === 'built-in-music.wav');
+	const music =
+		files.find((n) => /^music\.(mp3|m4a|aac|wav|ogg)$/i.test(n)) ??
+		['default-music.m4a', 'built-in-music.wav'].find((n) => files.includes(n));
 	const volume = (f: number) => interpolate(f, [0, 3, durationInFrames - 60, durationInFrames], [0, LEVEL, LEVEL, 0], clamp);
 	return (
 		<>

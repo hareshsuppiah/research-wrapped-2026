@@ -78,6 +78,12 @@ The video opens when it is ready. It is in the `Research Wrapped` folder in your
 
 Paste the same line again. The program keeps your settings and gets any updates. On Windows, quit Chrome first.
 
+## Music
+
+The music in the video was made with [Suno](https://suno.com) on a free plan. Suno owns it. You can use it only for non-commercial purposes. For example, do not use it in an advertisement or on a channel that makes money.
+
+To use a different track, save it as `music.mp3` in `Research Wrapped/video/public`. Then paste the install line again.
+
 ## Fix a problem
 
 | Problem | What to do |
@@ -106,4 +112,4 @@ Copy your video to a different folder. Then delete the `Research Wrapped` folder
 
 For the settings, how the program works and the tests, see [docs/details.md](docs/details.md).
 
-MIT licence.
+MIT licence, except the music. See [Music](#music).

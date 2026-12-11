@@ -85,6 +85,7 @@ The video opens when it's ready. It's saved as `out/research-wrapped.mp4` in the
 - Watch it through before posting.
 - Their full reading list, ranked by days, is in `data/review.csv`.
 - The top-paper card shows a picture of the paper's web page. If the publisher blocks automated browsers and there's no open copy, it shows a plain cover instead. That's expected. Setting `page_picture = false` under `[privacy]` always uses the plain cover.
+- The music was made with Suno on a free plan. Suno owns it, so they can use it only for non-commercial purposes.
 - To use their own music, they can save a track as `music.mp3` in the `video/public` folder and make the video again. It should be music they have the right to post.
 
 ## If something goes wrong
