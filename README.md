@@ -68,7 +68,9 @@ If your Mac asks if Terminal can open files in Downloads, click **Allow**.
    powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/hareshsuppiah/research-wrapped-2026/main/install.ps1 | iex"
    ```
 
-4. Do steps 3 to 5 of [On a Mac](#on-a-mac).
+4. Press **Enter** to start.
+5. Type your surname as it shows on your papers and press **Enter**. The video does not include your own papers.
+6. The program shows the papers that the video names. To remove a paper from the video, type its number and press **Enter**. To keep all of them, press **Enter**.
 
 The video opens when it is ready. It is in the `Research Wrapped` folder in your home folder, at `out/research-wrapped.mp4`. Watch it before you post it.
 
