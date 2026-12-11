@@ -17,6 +17,9 @@ openalex_ids = []           # e.g. ["A5023888391"]
 # Downloads folder or on your Desktop is found by itself, so leave this empty unless
 # you keep it somewhere else. An unzipped MyActivity.json works too.
 takeout_files = []          # e.g. ["~/Documents/takeout-20261210T103656Z-1-001.zip"]
+# If Google doesn't have your Chrome history, set this to false. The video then
+# covers only about the last 3 months, from Chrome's history on this computer.
+require_google_export = true
 # Chrome's own history on this computer (about the last 90 days) is read as well.
 browsers = ["chrome"]
 # Extra Chrome "History" files, for example one copied from another computer.

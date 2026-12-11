@@ -517,6 +517,9 @@ It couldn't find one in your Downloads folder.
 3. When the email arrives (a few minutes to a few hours), download the ZIP into your
    Downloads folder. There's no need to unzip it.
 4. Run this again.
+
+If Google doesn't have your Chrome history, change require_google_export = true to false
+in config.toml. The video then covers only about the last 3 months.
 """
 
 
@@ -542,7 +545,7 @@ def takeout_rows(name: str, data, start: datetime, end: datetime, rules: Rules) 
     if isinstance(data, dict):
         if not items:
             print(f"  {name} has no browsing history, only the tabs open on your synced devices.")
-            print("  A My Activity export goes back further: see 'Get your Google history first' in the README.")
+            print("  A My Activity export goes back further: see '1. Get your Chrome history from Google' in the README.")
         for s in data.get("Session") or []:
             for nav in (s.get("tab") or {}).get("navigation") or []:
                 if str(nav.get("timestamp_msec") or "").isdigit():
@@ -596,7 +599,7 @@ def doi_file_events(path: Path, year: int, rules: Rules = Rules()) -> list[dict]
     """A CSV with a DOI column and, ideally, a date column (a Zotero export works).
 
     It can also be a list of web addresses with dates, such as the list of PDFs downloaded on
-    another Mac (see the README): rows with a url or referrer column that leads to a paper.
+    another Mac (see docs/details.md): rows with a url or referrer column that leads to a paper.
     """
     rows = []
     with path.open(newline="", encoding="utf-8-sig") as fh:

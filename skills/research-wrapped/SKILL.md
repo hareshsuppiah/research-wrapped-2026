@@ -15,7 +15,7 @@ Before anything else, tell the user this, in your own words:
 
 - Running Research Wrapped through you means the program's messages appear in this chat. They include the titles of papers the user read, the papers the video names, and their surname. These go to the company that runs this AI agent, like the rest of the chat.
 - The browser history file itself isn't uploaded. The program reads it on their computer.
-- To keep everything on their computer, they can skip the agent and paste one line into Terminal or PowerShell instead (see "Make yours" in the README of the GitHub repo).
+- To keep everything on their computer, they can skip the agent and paste one line into Terminal or PowerShell instead (see "2. Make the video" in the README of the GitHub repo).
 
 Continue only if they say yes. Never open, copy or upload the browser history files yourself.
 
@@ -25,7 +25,7 @@ The video always covers the whole year, so the program needs Google's copy of th
 
 Ask them to check: open [myactivity.google.com](https://myactivity.google.com) and filter by Chrome. If visits from early in the year are there, Google has them.
 
-If Google doesn't have them, Research Wrapped can't make their video this year. Say so plainly. On a work or university account the option may not be available. Suggest they turn on Chrome history in [Activity controls](https://myactivity.google.com/activitycontrols) now, so next year's video can cover the whole year. Stop here.
+If Google doesn't have them, say plainly that the video can then cover only about the last 3 months, from Chrome's history on this computer. On a work or university account the option may not be available. Suggest they turn on Chrome history in [Activity controls](https://myactivity.google.com/activitycontrols) now, so next year's video can cover the whole year. If they want the 3-month video, skip the Takeout steps below and go to step 3. When the first run stops at the Google check, change `require_google_export = true` to `false` in `config.toml` in the `Research Wrapped` folder, then run the same command again.
 
 If Google has them, give them these steps:
 
@@ -89,4 +89,4 @@ The video opens when it's ready. It's saved as `out/research-wrapped.mp4` in the
 
 ## If something goes wrong
 
-Before you try anything else, read the table of error messages and fixes in the README in the `Research Wrapped` folder. Fix the cause it names, then run the same command again: finished lookups are saved, so nothing is lost. Don't edit the program's code to get past an error. If the README doesn't cover it, show the user the error and suggest they open an issue at github.com/hareshsuppiah/research-wrapped-2026/issues.
+Before you try anything else, read "Fix a problem" in the README in the `Research Wrapped` folder. Fix the cause it names, then run the same command again: finished lookups are saved, so nothing is lost. Don't edit the program's code to get past an error. If the README doesn't cover it, show the user the error and suggest they open an issue at github.com/hareshsuppiah/research-wrapped-2026/issues.
